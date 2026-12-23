@@ -555,6 +555,24 @@ def test_the_generated_reference_pages_are_current():
     assert done.returncode == 0, done.stdout + done.stderr
 
 
+def test_a_source_link_is_the_same_whatever_folder_the_clone_is_in(tmp_path, monkeypatch):
+    """GitHub checks a repository out into a folder of its name inside another of its name:
+    boorulab/boorulab/boorulab/..."""
+    import importlib.util
+    import sys
+
+    spec = importlib.util.spec_from_file_location("docs_python", ROOT / "scripts/docs_python.py")
+    assert spec and spec.loader
+    docs_python = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, "docs_python", docs_python)  # its dataclasses ask for it
+    spec.loader.exec_module(docs_python)
+    for clone in ("src", "boorulab", "boorulab/boorulab"):
+        package = tmp_path / clone / "boorulab"
+        file = package / "options" / "profile.py"
+        shown = docs_python.in_package(str(file), str(package / "__init__.py"))
+        assert shown == "options/profile.py", clone
+
+
 def test_the_cli_reference_gives_each_default_once():
     """An option whose help says its default ("(default: no limit)") isn't given it again
     from the code: the two can read as different values ("keep each file's own", `same`)."""

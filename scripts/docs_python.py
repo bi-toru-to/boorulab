@@ -16,6 +16,7 @@ import inspect
 import json
 import re
 import sys
+from pathlib import Path
 from typing import Any, Callable, Iterator
 
 #: The pages: file, title, what the page covers, and the names on it, in order.
@@ -419,6 +420,12 @@ def comments(cls: type) -> dict[str, str]:
     return found
 
 
+def in_package(file: str, package: str) -> str:
+    """``file`` as it is under the folder of the module file ``package``. Not by looking for
+    the folder's name: a clone of the repository, and GitHub's own, is a ``boorulab`` too."""
+    return Path(file).resolve().relative_to(Path(package).resolve().parent).as_posix()
+
+
 def source_link(target: Any) -> str:
     """A link to the file on GitHub that defines ``target`` (a module's name for a value)."""
     if isinstance(target, str):
@@ -426,7 +433,7 @@ def source_link(target: Any) -> str:
         file = module.__file__ or ""
     else:
         file = inspect.getsourcefile(inspect.unwrap(target)) or ""
-    shown = file.replace("\\", "/").split("/boorulab/", 1)[-1]
+    shown = in_package(file, sys.modules["boorulab"].__file__ or "")
     return f"\nSource: [`boorulab/{shown}`]({REPO_BLOB}boorulab/{shown})\n"
 
 
