@@ -1,0 +1,3 @@
+/* Theme: Light
+ * The defaults in tokens.css are this theme; it exists so it can be chosen by name. */
+:root { color-scheme: light; }

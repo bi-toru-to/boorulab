@@ -1,0 +1,21 @@
+# The node pack's entry in the Comfy Registry (ComfyUI-Manager). It needs nothing
+# installed into ComfyUI's Python: BooruLab runs in its own (pipx or uv install it).
+
+[project]
+name = "comfyui-boorulab"
+description = "Booru posts in your workflows: search a local catalogue or a site's API, load the pictures, turn their tags into prompts, check a prompt against a site's tags, save collections into tagged folders."
+version = "0.1.0"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/bi-toru-to/boorulab"
+Documentation = "https://github.com/bi-toru-to/boorulab/blob/main/comfyui/README.md"
+"Bug Tracker" = "https://github.com/bi-toru-to/boorulab/issues"
+
+[tool.comfy]
+# Set when the pack is published.
+PublisherId = ""
+DisplayName = "BooruLab"
+Icon = ""

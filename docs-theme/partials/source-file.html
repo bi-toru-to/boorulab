@@ -1,0 +1,19 @@
+{#-
+  BooruLab's page footer, in place of the theme's source-file partial: what version of
+  BooruLab the page was checked against, by whom, and where to report a problem.
+  Every page shows it in the same place (checklist 2.9.9, 2.12.2, 2.12.7). The values come
+  from each page's front matter; tests/test_docs_site.py makes sure every page has them.
+-#}
+{% set meta = page.meta or {} %}
+<aside class="md-source-file page-facts">
+  {% if meta.version %}
+    <span class="md-source-file__fact">
+      Checked against BooruLab {{ meta.version }}{% if meta.owner %} by {{ meta.owner }}{% endif %}.
+    </span>
+  {% endif %}
+  {% if config.extra.report_url %}
+    <span class="md-source-file__fact">
+      <a href="{{ config.extra.report_url }}?title={{ ('Docs: ' ~ (page.title or '')) | urlencode }}">Report a problem with this page</a>
+    </span>
+  {% endif %}
+</aside>

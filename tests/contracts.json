@@ -1,0 +1,1330 @@
+{
+ "agent tools": {
+  "cancel_job": [
+   "id"
+  ],
+  "check_prompt": [
+   "db",
+   "syntax",
+   "text"
+  ],
+  "collections": [
+   "db"
+  ],
+  "compare_databases": [
+   "dbs",
+   "search"
+  ],
+  "count_posts": [
+   "db",
+   "explain",
+   "search"
+  ],
+  "describe_posts": [
+   "db",
+   "search"
+  ],
+  "find_posts": [
+   "db",
+   "limit",
+   "offset",
+   "search",
+   "tags"
+  ],
+  "find_tags": [
+   "db",
+   "limit",
+   "text"
+  ],
+  "get_post": [
+   "db",
+   "id"
+  ],
+  "job_status": [
+   "id"
+  ],
+  "plan_collection": [
+   "db",
+   "name",
+   "only"
+  ],
+  "plan_save": [
+   "also",
+   "combine",
+   "db",
+   "folder",
+   "image_format",
+   "leave_out_saved",
+   "names",
+   "prefer",
+   "resize_to",
+   "search",
+   "shape_across",
+   "subfolders",
+   "tag_files"
+  ],
+  "related_tags": [
+   "category",
+   "db",
+   "limit",
+   "search"
+  ],
+  "run_collection": [
+   "confirmation",
+   "db",
+   "name",
+   "only"
+  ],
+  "save_posts": [
+   "also",
+   "combine",
+   "confirmation",
+   "db",
+   "folder",
+   "image_format",
+   "leave_out_saved",
+   "names",
+   "prefer",
+   "resize_to",
+   "search",
+   "shape_across",
+   "subfolders",
+   "tag_files"
+  ],
+  "search_syntax": [
+   "db"
+  ],
+  "sources": [],
+  "top_tags": [
+   "category",
+   "db",
+   "limit",
+   "search"
+  ]
+ },
+ "commands": {
+  "api": [],
+  "api fetch": [
+   "--aliases",
+   "--allow-estimated-dates",
+   "--anonymous",
+   "--exclude",
+   "--exclude-extensions",
+   "--exclude-flagged",
+   "--exclude-pending",
+   "--extensions",
+   "--format",
+   "--has-parent",
+   "--has-source",
+   "--in-lists",
+   "--in-pool",
+   "--into",
+   "--json",
+   "--limit",
+   "--max-area",
+   "--max-aspect-ratio",
+   "--max-date",
+   "--max-duration",
+   "--max-fav-count",
+   "--max-file-size",
+   "--max-height",
+   "--max-requests",
+   "--max-score",
+   "--max-tags",
+   "--max-up-ratio",
+   "--max-width",
+   "--media",
+   "--min-area",
+   "--min-aspect-ratio",
+   "--min-date",
+   "--min-duration",
+   "--min-fav-count",
+   "--min-file-size",
+   "--min-height",
+   "--min-score",
+   "--min-tags",
+   "--min-up-ratio",
+   "--min-width",
+   "--no-build",
+   "--no-extra",
+   "--no-pools",
+   "--not-in-lists",
+   "--not-in-pools",
+   "--oldest",
+   "--only-ids",
+   "--plain",
+   "--pools",
+   "--rate",
+   "--ratings",
+   "--replace",
+   "--require",
+   "--root",
+   "--search",
+   "--site",
+   "--skip-ids",
+   "--tag-counts"
+  ],
+  "api sync": [
+   "--anonymous",
+   "--export",
+   "--max-requests",
+   "--no-build",
+   "--plain",
+   "--rate",
+   "--root"
+  ],
+  "api topup": [
+   "--allow-estimated-dates",
+   "--anonymous",
+   "--exclude",
+   "--exclude-extensions",
+   "--exclude-flagged",
+   "--exclude-pending",
+   "--extensions",
+   "--has-parent",
+   "--has-source",
+   "--in-lists",
+   "--in-pool",
+   "--into",
+   "--max-area",
+   "--max-aspect-ratio",
+   "--max-date",
+   "--max-duration",
+   "--max-fav-count",
+   "--max-file-size",
+   "--max-height",
+   "--max-requests",
+   "--max-score",
+   "--max-tags",
+   "--max-up-ratio",
+   "--max-width",
+   "--media",
+   "--min-area",
+   "--min-aspect-ratio",
+   "--min-date",
+   "--min-duration",
+   "--min-fav-count",
+   "--min-file-size",
+   "--min-height",
+   "--min-score",
+   "--min-tags",
+   "--min-up-ratio",
+   "--min-width",
+   "--not-in-lists",
+   "--not-in-pools",
+   "--only-ids",
+   "--plain",
+   "--pools",
+   "--rate",
+   "--ratings",
+   "--require",
+   "--root",
+   "--search",
+   "--skip-ids"
+  ],
+  "app": [
+   "--allow-origin",
+   "--db",
+   "--idle-stop",
+   "--no-browser",
+   "--no-extensions",
+   "--port",
+   "--root",
+   "--stop-with",
+   "--threads"
+  ],
+  "attributes": [
+   "--entity",
+   "--json",
+   "--root",
+   "--site"
+  ],
+  "auth": [],
+  "auth clear": [],
+  "auth set": [
+   "--login",
+   "--store"
+  ],
+  "auth show": [
+   "--json"
+  ],
+  "auth test": [],
+  "boorulab": [
+   "--debug",
+   "--log",
+   "--no-extensions",
+   "--verbose"
+  ],
+  "call": [
+   "--db",
+   "--no-extensions",
+   "--root",
+   "--schema"
+  ],
+  "db": [],
+  "db append": [
+   "--plain",
+   "--root"
+  ],
+  "db build": [
+   "--force",
+   "--from",
+   "--keep-csv",
+   "--keep-intermediate",
+   "--memory",
+   "--no-line-count",
+   "--plain",
+   "--pools",
+   "--posts",
+   "--root",
+   "--site",
+   "--site-module",
+   "--tags",
+   "--threads"
+  ],
+  "db download": [
+   "--anonymous",
+   "--build",
+   "--dry-run",
+   "--json",
+   "--max-requests",
+   "--memory",
+   "--plain",
+   "--rate",
+   "--remove-older",
+   "--root",
+   "--site",
+   "--site-module",
+   "--tables",
+   "--topup"
+  ],
+  "db export": [
+   "--allow-estimated-dates",
+   "--columns",
+   "--exclude",
+   "--exclude-extensions",
+   "--exclude-flagged",
+   "--exclude-pending",
+   "--extensions",
+   "--format",
+   "--has-parent",
+   "--has-source",
+   "--in-lists",
+   "--in-pool",
+   "--json",
+   "--max-area",
+   "--max-aspect-ratio",
+   "--max-date",
+   "--max-duration",
+   "--max-fav-count",
+   "--max-file-size",
+   "--max-height",
+   "--max-score",
+   "--max-tags",
+   "--max-up-ratio",
+   "--max-width",
+   "--media",
+   "--min-area",
+   "--min-aspect-ratio",
+   "--min-date",
+   "--min-duration",
+   "--min-fav-count",
+   "--min-file-size",
+   "--min-height",
+   "--min-score",
+   "--min-tags",
+   "--min-up-ratio",
+   "--min-width",
+   "--no-aliases",
+   "--no-pools",
+   "--not-in-lists",
+   "--not-in-pools",
+   "--only-ids",
+   "--plain",
+   "--pools",
+   "--ratings",
+   "--replace",
+   "--require",
+   "--root",
+   "--skip-ids",
+   "--tags"
+  ],
+  "db status": [
+   "--json",
+   "--root"
+  ],
+  "db update": [
+   "--anonymous",
+   "--dry-run",
+   "--exports-only",
+   "--json",
+   "--max-requests",
+   "--memory",
+   "--plain",
+   "--posts-only",
+   "--rate",
+   "--remove-older",
+   "--root",
+   "--site-module"
+  ],
+  "filters": [
+   "--entity",
+   "--json"
+  ],
+  "get": [
+   "--allow-estimated-dates",
+   "--base-url",
+   "--concurrency",
+   "--dry-run",
+   "--exclude",
+   "--exclude-extensions",
+   "--exclude-flagged",
+   "--exclude-pending",
+   "--extensions",
+   "--filename",
+   "--filename-from",
+   "--fixed-concurrency",
+   "--has-parent",
+   "--has-source",
+   "--in-lists",
+   "--in-pool",
+   "--json",
+   "--max-area",
+   "--max-aspect-ratio",
+   "--max-date",
+   "--max-duration",
+   "--max-fav-count",
+   "--max-file-size",
+   "--max-height",
+   "--max-score",
+   "--max-speed",
+   "--max-tags",
+   "--max-up-ratio",
+   "--max-width",
+   "--media",
+   "--min-area",
+   "--min-aspect-ratio",
+   "--min-date",
+   "--min-duration",
+   "--min-fav-count",
+   "--min-file-size",
+   "--min-height",
+   "--min-score",
+   "--min-tags",
+   "--min-up-ratio",
+   "--min-width",
+   "--no-alt-sources",
+   "--no-space-check",
+   "--no-verify-md5",
+   "--no-verify-size",
+   "--not-in-lists",
+   "--not-in-pools",
+   "--on-collision",
+   "--on-missing",
+   "--only-ids",
+   "--out",
+   "--overwrite",
+   "--plain",
+   "--pools",
+   "--ratings",
+   "--report",
+   "--require",
+   "--retries",
+   "--root",
+   "--seed",
+   "--show",
+   "--skip-ids",
+   "--sort-by",
+   "--splits",
+   "--subdir",
+   "--subdir-by",
+   "--tag-counts",
+   "--tag-files",
+   "--threads",
+   "--top-n",
+   "--variant"
+  ],
+  "lists": [],
+  "lists from-files": [
+   "--flat",
+   "--name",
+   "--root"
+  ],
+  "locale": [],
+  "locale check": [
+   "--allow-missing",
+   "--extension",
+   "--show"
+  ],
+  "locale import": [
+   "--allow-missing",
+   "--built-in",
+   "--into",
+   "--reviewed"
+  ],
+  "locale kit": [
+   "--force"
+  ],
+  "locale list": [
+   "--json"
+  ],
+  "locale new": [
+   "--english",
+   "--extension",
+   "--force",
+   "--name",
+   "--out"
+  ],
+  "locale update": [
+   "--extension"
+  ],
+  "mcp": [
+   "--allow-save",
+   "--db",
+   "--no-extensions",
+   "--root",
+   "--save-root",
+   "--threads"
+  ],
+  "pools": [
+   "--all-posts",
+   "--all-top-tags",
+   "--any-post",
+   "--any-top-tag",
+   "--categories",
+   "--count",
+   "--created-after",
+   "--created-before",
+   "--creator-ids",
+   "--description-contains",
+   "--dominant-media",
+   "--dominant-rating",
+   "--explain",
+   "--for-post",
+   "--frac-posts",
+   "--is-active",
+   "--json",
+   "--max-median-score",
+   "--max-post-count",
+   "--min-median-score",
+   "--min-post-count",
+   "--name",
+   "--name-matches",
+   "--on-missing",
+   "--preview",
+   "--root",
+   "--seed",
+   "--sort-by",
+   "--threads",
+   "--top-n"
+  ],
+  "profile": [],
+  "profile init": [
+   "--force",
+   "--name",
+   "--template"
+  ],
+  "prompt": [],
+  "prompt check": [
+   "--fix",
+   "--json",
+   "--rare-below",
+   "--root",
+   "--syntax"
+  ],
+  "prompt post": [
+   "--root",
+   "--syntax"
+  ],
+  "prompt syntaxes": [
+   "--json"
+  ],
+  "query": [
+   "--allow-estimated-dates",
+   "--count",
+   "--exclude",
+   "--exclude-extensions",
+   "--exclude-flagged",
+   "--exclude-pending",
+   "--explain",
+   "--extensions",
+   "--gallery",
+   "--gallery-limit",
+   "--has-parent",
+   "--has-source",
+   "--in-lists",
+   "--in-pool",
+   "--json",
+   "--max-area",
+   "--max-aspect-ratio",
+   "--max-date",
+   "--max-duration",
+   "--max-fav-count",
+   "--max-file-size",
+   "--max-height",
+   "--max-score",
+   "--max-tags",
+   "--max-up-ratio",
+   "--max-width",
+   "--media",
+   "--min-area",
+   "--min-aspect-ratio",
+   "--min-date",
+   "--min-duration",
+   "--min-fav-count",
+   "--min-file-size",
+   "--min-height",
+   "--min-score",
+   "--min-tags",
+   "--min-up-ratio",
+   "--min-width",
+   "--not-in-lists",
+   "--not-in-pools",
+   "--on-missing",
+   "--only-ids",
+   "--pools",
+   "--preview",
+   "--prompt-syntax",
+   "--prompts",
+   "--prompts-limit",
+   "--ratings",
+   "--require",
+   "--root",
+   "--seed",
+   "--skip-ids",
+   "--sort-by",
+   "--threads",
+   "--thumbnails",
+   "--top-n"
+  ],
+  "resize": [
+   "--delete-original",
+   "--dry-run",
+   "--ext",
+   "--json",
+   "--max-short-side",
+   "--no-linear-light",
+   "--on-no-work",
+   "--out",
+   "--overwrite",
+   "--plain",
+   "--quality",
+   "--report",
+   "--show",
+   "--sidecars",
+   "--webp-lossless",
+   "--workers"
+  ],
+  "run": [
+   "--db",
+   "--dry-run",
+   "--gallery",
+   "--gallery-limit",
+   "--home",
+   "--json",
+   "--only",
+   "--plain",
+   "--root",
+   "--threads",
+   "--thumbnails"
+  ],
+  "schema": [
+   "--entity",
+   "--of"
+  ],
+  "site": [
+   "--json",
+   "--root",
+   "--site-module"
+  ],
+  "sites": [
+   "--json",
+   "--site-module"
+  ],
+  "skill": [
+   "--into"
+  ],
+  "tags": [],
+  "tags export": [],
+  "tags export autocomplete": [
+   "--category",
+   "--json",
+   "--min-count",
+   "--root",
+   "--spaces"
+  ],
+  "tags export wildcards": [
+   "--allow-estimated-dates",
+   "--category",
+   "--exclude",
+   "--exclude-extensions",
+   "--exclude-flagged",
+   "--exclude-pending",
+   "--extensions",
+   "--has-parent",
+   "--has-source",
+   "--in-lists",
+   "--in-pool",
+   "--json",
+   "--limit",
+   "--max-area",
+   "--max-aspect-ratio",
+   "--max-date",
+   "--max-duration",
+   "--max-fav-count",
+   "--max-file-size",
+   "--max-height",
+   "--max-score",
+   "--max-tags",
+   "--max-up-ratio",
+   "--max-width",
+   "--media",
+   "--min-area",
+   "--min-aspect-ratio",
+   "--min-count",
+   "--min-date",
+   "--min-duration",
+   "--min-fav-count",
+   "--min-file-size",
+   "--min-height",
+   "--min-score",
+   "--min-tags",
+   "--min-up-ratio",
+   "--min-width",
+   "--not-in-lists",
+   "--not-in-pools",
+   "--only-ids",
+   "--pools",
+   "--ratings",
+   "--require",
+   "--root",
+   "--sample",
+   "--skip-ids",
+   "--syntax"
+  ],
+  "tags related": [
+   "--allow-estimated-dates",
+   "--category",
+   "--exclude",
+   "--exclude-extensions",
+   "--exclude-flagged",
+   "--exclude-pending",
+   "--extensions",
+   "--has-parent",
+   "--has-source",
+   "--in-lists",
+   "--in-pool",
+   "--json",
+   "--max-area",
+   "--max-aspect-ratio",
+   "--max-date",
+   "--max-duration",
+   "--max-fav-count",
+   "--max-file-size",
+   "--max-height",
+   "--max-score",
+   "--max-tags",
+   "--max-up-ratio",
+   "--max-width",
+   "--media",
+   "--min-area",
+   "--min-aspect-ratio",
+   "--min-date",
+   "--min-duration",
+   "--min-fav-count",
+   "--min-file-size",
+   "--min-height",
+   "--min-posts",
+   "--min-score",
+   "--min-share",
+   "--min-tags",
+   "--min-up-ratio",
+   "--min-width",
+   "--not-in-lists",
+   "--not-in-pools",
+   "--only-ids",
+   "--pools",
+   "--ratings",
+   "--require",
+   "--root",
+   "--sample",
+   "--skip-ids"
+  ],
+  "tags search": [
+   "--json",
+   "--limit",
+   "--root"
+  ],
+  "tool": [
+   "--allow-save",
+   "--db",
+   "--no-extensions",
+   "--root",
+   "--save-root"
+  ],
+  "tools": [
+   "--json"
+  ],
+  "update": [
+   "--extensions",
+   "--stage"
+  ]
+ },
+ "extension api": {
+  "api version 1": [],
+  "registry: agent tools": [],
+  "registry: attributes": [],
+  "registry: combine rules": [],
+  "registry: copy preferences": [],
+  "registry: extra tables": [],
+  "registry: file handlers": [],
+  "registry: filters": [],
+  "registry: groupings": [],
+  "registry: metatags": [],
+  "registry: operations": [],
+  "registry: parsers": [],
+  "registry: profile templates": [],
+  "registry: prompt syntaxes": [],
+  "registry: settings": [],
+  "registry: shapers": [],
+  "registry: sites": [],
+  "registry: stages": [],
+  "registry: suggestion sources": [],
+  "registry: tag ops": [],
+  "registry: template filters": []
+ },
+ "operations": {
+  "account_clear": [
+   "site"
+  ],
+  "account_set": [
+   "api_key",
+   "login",
+   "site",
+   "store"
+  ],
+  "account_test": [
+   "site"
+  ],
+  "also_on": [
+   "dbs",
+   "md5s"
+  ],
+  "catalog": [
+   "db"
+  ],
+  "count": [
+   "db",
+   "query"
+  ],
+  "database_add": [
+   "name",
+   "path"
+  ],
+  "database_build": [
+   "db",
+   "force"
+  ],
+  "database_check": [
+   "path"
+  ],
+  "database_download": [
+   "max_requests",
+   "name",
+   "path",
+   "site",
+   "tables",
+   "topup"
+  ],
+  "database_exports": [
+   "db",
+   "path",
+   "site"
+  ],
+  "database_fetch": [
+   "aliases",
+   "limit",
+   "max_requests",
+   "name",
+   "order",
+   "path",
+   "pools",
+   "query",
+   "search",
+   "site",
+   "tag_counts"
+  ],
+  "database_forget": [
+   "name"
+  ],
+  "database_sync": [
+   "db",
+   "max_requests"
+  ],
+  "database_topup": [
+   "db",
+   "max_requests"
+  ],
+  "database_update": [
+   "db",
+   "exports",
+   "max_requests",
+   "posts",
+   "remove_older"
+  ],
+  "databases": [],
+  "explain": [
+   "db",
+   "query"
+  ],
+  "extensions_check": [],
+  "format": [
+   "db",
+   "query"
+  ],
+  "histories": [
+   "db"
+  ],
+  "history_forget": [
+   "db",
+   "name",
+   "run"
+  ],
+  "history_list": [
+   "db",
+   "list",
+   "name",
+   "run",
+   "which"
+  ],
+  "info": [],
+  "job": [
+   "id"
+  ],
+  "job_cancel": [
+   "id"
+  ],
+  "job_resume": [
+   "id"
+  ],
+  "jobs": [],
+  "languages": [],
+  "list_add": [
+   "entries",
+   "name"
+  ],
+  "list_delete": [
+   "name"
+  ],
+  "list_from_files": [
+   "db",
+   "folder",
+   "name",
+   "recursive"
+  ],
+  "list_link": [
+   "name",
+   "path"
+  ],
+  "list_open": [
+   "name"
+  ],
+  "lists": [],
+  "live_page": [
+   "attributes",
+   "cursor",
+   "db",
+   "order",
+   "query",
+   "size"
+  ],
+  "live_sources": [],
+  "locale": [
+   "accept",
+   "want"
+  ],
+  "memory": [],
+  "multi_counts": [
+   "combine",
+   "db",
+   "dbs",
+   "prefer",
+   "query",
+   "shape_across",
+   "text"
+  ],
+  "multi_page": [
+   "attributes",
+   "combine",
+   "db",
+   "dbs",
+   "limit",
+   "offset",
+   "prefer",
+   "query",
+   "shape_across",
+   "text"
+  ],
+  "multi_stats": [
+   "combine",
+   "db",
+   "dbs",
+   "prefer",
+   "query",
+   "shape_across",
+   "text"
+  ],
+  "operations": [],
+  "page": [
+   "attributes",
+   "db",
+   "limit",
+   "offset",
+   "query"
+  ],
+  "parse": [
+   "db",
+   "text"
+  ],
+  "pick_close": [],
+  "pick_file": [
+   "title"
+  ],
+  "pick_folder": [
+   "title"
+  ],
+  "post": [
+   "db",
+   "id"
+  ],
+  "post_files": [
+   "db",
+   "fallback",
+   "ids",
+   "variant"
+  ],
+  "post_texts": [
+   "db",
+   "ids",
+   "options"
+  ],
+  "profile": [
+   "db",
+   "name",
+   "only"
+  ],
+  "profile_add_batch": [
+   "batch",
+   "combine",
+   "db",
+   "dbs",
+   "dest",
+   "prefer",
+   "profile",
+   "query",
+   "shape_across",
+   "text"
+  ],
+  "profile_delete": [
+   "db",
+   "name"
+  ],
+  "profile_new": [
+   "db",
+   "name",
+   "output_dir",
+   "template"
+  ],
+  "profile_options": [
+   "db",
+   "name",
+   "only"
+  ],
+  "profile_plan": [
+   "db",
+   "name",
+   "only"
+  ],
+  "profile_remove_batch": [
+   "batch",
+   "db",
+   "profile"
+  ],
+  "profile_rename_batch": [
+   "batch",
+   "db",
+   "folder",
+   "profile",
+   "to"
+  ],
+  "profile_restore": [
+   "db",
+   "name"
+  ],
+  "profile_run": [
+   "db",
+   "name",
+   "only",
+   "output_dir"
+  ],
+  "profile_save": [
+   "db",
+   "name",
+   "profile"
+  ],
+  "profile_set_batch_dest": [
+   "batch",
+   "db",
+   "dest",
+   "profile"
+  ],
+  "profile_set_batch_query": [
+   "batch",
+   "db",
+   "profile",
+   "query"
+  ],
+  "profile_set_options": [
+   "db",
+   "name",
+   "only",
+   "options"
+  ],
+  "profile_set_query": [
+   "db",
+   "profile",
+   "query"
+  ],
+  "profiles": [
+   "db"
+  ],
+  "prompt_check": [
+   "db",
+   "rare_below",
+   "syntax",
+   "text"
+  ],
+  "related": [
+   "category",
+   "db",
+   "limit",
+   "query",
+   "syntax"
+  ],
+  "release_memory": [],
+  "reveal": [
+   "batch",
+   "db",
+   "folder",
+   "job",
+   "profile"
+  ],
+  "save": [
+   "combine",
+   "db",
+   "dbs",
+   "dest",
+   "download",
+   "filename",
+   "images",
+   "only_posts",
+   "prefer",
+   "query",
+   "reports",
+   "shape_across",
+   "skip_obtained",
+   "stages",
+   "subdir",
+   "tag_files",
+   "tag_options",
+   "tag_options_by_site",
+   "text"
+  ],
+  "save_plan": [
+   "combine",
+   "db",
+   "dbs",
+   "dest",
+   "download",
+   "filename",
+   "images",
+   "only_posts",
+   "prefer",
+   "query",
+   "reports",
+   "shape_across",
+   "skip_obtained",
+   "stages",
+   "subdir",
+   "tag_files",
+   "tag_options",
+   "tag_options_by_site",
+   "text"
+  ],
+  "search_delete": [
+   "db",
+   "name"
+  ],
+  "search_save": [
+   "db",
+   "name",
+   "query",
+   "text"
+  ],
+  "searches": [
+   "db"
+  ],
+  "select": [
+   "db",
+   "limit",
+   "offset",
+   "order",
+   "text"
+  ],
+  "settings": [],
+  "settings_update": [
+   "patch"
+  ],
+  "share_search": [
+   "db",
+   "text"
+  ],
+  "shared_search": [],
+  "sites": [],
+  "stats": [
+   "db",
+   "query"
+  ],
+  "suggest": [
+   "db",
+   "limit",
+   "needle",
+   "site",
+   "syntax",
+   "terms"
+  ],
+  "tag": [
+   "db",
+   "name"
+  ],
+  "tags": [
+   "category",
+   "db",
+   "limit",
+   "query",
+   "syntax"
+  ],
+  "tags_export": [
+   "categories",
+   "db",
+   "kind",
+   "limit",
+   "min_count",
+   "path",
+   "spaces"
+  ],
+  "themes": [],
+  "thumbnail_cache": [
+   "db"
+  ],
+  "thumbnail_cache_clear": [
+   "db"
+  ],
+  "update_check": [],
+  "update_finish": [],
+  "update_stage": []
+ },
+ "python": {
+  "ApiError": [],
+  "AuthError": [],
+  "Batch": [],
+  "BatchReporter": [],
+  "BooruLabError": [],
+  "CacheStats": [],
+  "Cancellation": [],
+  "Cancelled": [],
+  "CdnLayout": [],
+  "CollectingReporter": [],
+  "ConfigError": [],
+  "Credentials": [],
+  "DANBOORU": [],
+  "DbNotFoundError": [],
+  "DbPaths": [],
+  "DownloadOptions": [],
+  "DownloadReport": [],
+  "E621": [],
+  "ExportPlan": [],
+  "ExportReport": [],
+  "FetchReport": [],
+  "FieldSpec": [],
+  "FilterCache": [],
+  "FilterSpec": [],
+  "GELBOORU": [],
+  "GalleryReport": [],
+  "History": [],
+  "HistoryOptions": [],
+  "ImagePolicy": [],
+  "ItemFailed": [],
+  "MalformedExportError": [],
+  "Manifest": [],
+  "MemoryBudget": [],
+  "Note": [],
+  "NullReporter": [],
+  "POOL": [],
+  "POST": [],
+  "Page": [],
+  "PoolQuery": [],
+  "PoolSet": [],
+  "PoolsNotBuiltError": [],
+  "PostSet": [],
+  "Profile": [],
+  "Progress": [],
+  "Query": [],
+  "QueryBase": [],
+  "REGISTRY": [],
+  "Reporter": [],
+  "RunFailed": [],
+  "RunPlan": [],
+  "RunReport": [],
+  "SITES": [],
+  "STAGES": [],
+  "ScopedBlock": [],
+  "SearchTooLongError": [],
+  "Site": [],
+  "Stage": [],
+  "StageContext": [],
+  "StageFinished": [],
+  "StageSpec": [],
+  "StageStarted": [],
+  "TagFileOptions": [],
+  "UnknownFilterError": [],
+  "UnknownTagError": [],
+  "UpdateReport": [],
+  "Workspace": [],
+  "__version__": [],
+  "append_export": [],
+  "build_from_export": [],
+  "build_query_model": [],
+  "check_prompt": [],
+  "download": [],
+  "download_async": [],
+  "download_database": [],
+  "ensure_dirs": [],
+  "fetch": [],
+  "format_prompt": [],
+  "get_site": [],
+  "parse_prompt": [],
+  "plan_downloads": [],
+  "plan_exports": [],
+  "read_manifest": [],
+  "register_filter": [],
+  "register_site": [],
+  "register_stage": [],
+  "safe_name": [],
+  "stage": [],
+  "sync": [],
+  "update_database": [],
+  "write_database_export": [],
+  "write_gallery": []
+ }
+}

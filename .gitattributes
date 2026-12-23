@@ -1,0 +1,15 @@
+# LF in the repository and the working tree, whatever core.autocrlf says
+# (Git for Windows sets it to true system-wide).
+* text=auto eol=lf
+
+# Never diffed or converted, should one ever be added.
+*.parquet binary
+*.gz binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.webm binary
+*.mp4 binary
+*.zip binary

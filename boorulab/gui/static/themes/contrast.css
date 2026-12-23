@@ -1,0 +1,42 @@
+/* Theme: High contrast */
+:root {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #0d0d0d;
+  --surface-sunk: #000000;
+  --ink: #ffffff;
+  --ink-2: #e6e6e6;
+  --ink-3: #cccccc;
+  --line: #ffffff;
+  --line-strong: #ffffff;
+  --accent: #ffd400;
+  --accent-hover: #ffe45c;
+  --accent-ink: #000000;
+  --accent-soft: #3a3000;
+  --removed: #ff9e66;
+  --danger: #ff6b6b;
+  --danger-soft: #330000;
+  --warn: #ffd400;
+  --warn-soft: #332b00;
+  --ok: #7dff9c;
+  --focus: #ffffff;
+  --cat-general: #9cd2ff;
+  --cat-artist: #ffd400;
+  --cat-copyright: #ff9cf5;
+  --cat-character: #7dff9c;
+  --cat-species: #ffb37d;
+  --cat-meta: #ffffff;
+  --cat-lore: #7dffe0;
+  --cat-contributor: #d2bcff;
+  --cat-invalid: #ff6b6b;
+  --cat-other: #ffffff;
+  --tile-label-bg: #000000;
+  --rating-ink: #000000;
+  --rating-general: #7dff9c;
+  --rating-sensitive: #d8ff6b;
+  --rating-questionable: #ffd400;
+  --rating-explicit: #ff6b6b;
+  --shadow-float: 0 0 0 2px #ffffff;
+  --scrim: rgb(0 0 0 / 0.7);
+}

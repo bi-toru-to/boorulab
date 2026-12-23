@@ -1,0 +1,20 @@
+# New versions of what CI and the release use, offered weekly as pull requests:
+# the GitHub Actions (pinned by commit) and the Python dependencies.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # polars is held to one patch line (pyproject.toml; docs/decisions.md, D3): a newer
+    # one is taken by hand, with the zip's lock and the measured figures.
+    ignore:
+      - dependency-name: polars
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: polars-runtime-32
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

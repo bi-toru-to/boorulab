@@ -1,0 +1,101 @@
+/* Theme: Saffron
+ *
+ * The spice and the flower it comes from: an aubergine evening, bone-coloured text, and
+ * saffron for what is chosen. A crocus is block-printed across the cloth behind the
+ * results, its red stigmas the spice itself; its lilac petals give the focus ring, its
+ * red the printed edge under what floats. A warm flared sans (Candara; Optima on a Mac),
+ * square corners, and tag categories, ratings and warnings in soft hues of their own.
+ *
+ * It uses a file of its own: saffron/crocus.svg, the print, through --backdrop.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Cloth and bone */
+  --bg: #27152b;
+  --backdrop: url("/static/themes/saffron/crocus.svg");
+  --backdrop-size: 184px 184px;
+  --surface: #341e38;
+  --surface-2: #412844;
+  --surface-sunk: #1d0f20;
+  --scrollbar: #8a5f55 #27152b;
+  --ink: #f2e6d0;
+  --ink-2: #d2c2b4;
+  --ink-3: #b9a6a6;
+  --line: #58385c;
+  --line-strong: #a0809f;
+
+  /* Saffron */
+  --accent: #eda63a;
+  --accent-hover: #f5bd62;
+  --accent-ink: #27152b;
+  --accent-soft: #5a3430;
+
+  /* Meaning: hues of their own, as soft as the bone */
+  --removed: #f2936b;
+  --danger: #ff909c;
+  --danger-soft: #541f36;
+  --warn: #f3d662;
+  --warn-soft: #493a1c;
+  --ok: #a3d498;
+  --focus: #c6aaff;
+
+  /* Tag categories */
+  --cat-general: #a9c5f2;
+  --cat-artist: #f3c557;
+  --cat-copyright: #eb9fd6;
+  --cat-character: #a3d498;
+  --cat-species: #f2936b;
+  --cat-meta: #bbabc0;
+  --cat-lore: #86d3c2;
+  --cat-contributor: #c9b0fa;
+  --cat-invalid: #ff909c;
+  --cat-other: #bbabc0;
+
+  /* Thumbnail labels */
+  --tile-label-bg: rgb(39 21 43 / 0.9);
+  --rating-ink: #27152b;
+  --rating-general: #a3d498;
+  --rating-sensitive: #d8d470;
+  --rating-questionable: #f3bd55;
+  --rating-explicit: #ff8d7c;
+  --icon-score: "+";
+  --icon-score-down: "−";
+  --icon-favorites: "♥";
+  --icon-pool: "❖";
+  --icon-uploaded: "☼";
+
+  /* Type: a flared, humanist sans; a plain mono for queries */
+  --font-ui: Candara, Optima, "Gill Sans", "Trebuchet MS", "Noto Sans", var(--font-cjk),
+             sans-serif;
+  --font-syntax: Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+  --fs-xs: 12.5px;
+  --fs-s: 13.5px;
+  --fs-m: 14.5px;
+  --fs-l: 16.5px;
+  --fs-xl: 24px;
+  --fs-count: 32px;
+  --fw-medium: 700;
+  --fw-strong: 700;
+  --lh: 1.45;
+
+  /* Shape and space: square, roomier */
+  --r-s: 0;
+  --r-m: 0;
+  --r-pill: 0;
+  --control-h: 30px;
+  --menu-h: 36px;
+  --dock-left: 264px;
+  --tile-gap: 10px;
+
+  /* Depth: a saffron edge over a block of stigma red, printed slightly off */
+  --shadow-float: 0 0 0 1px #eda63a, 7px 7px 0 #9c3a28;
+  --scrim: rgb(20 10 25 / 0.72);
+
+  /* Motion: straight and quick; what loads runs from saffron to red */
+  --loading: #eda63a;
+  --loading-2: #e2583a;
+  --loading-track: rgb(237 166 58 / 0.16);
+  --dur: 90ms;
+  --ease: linear;
+}

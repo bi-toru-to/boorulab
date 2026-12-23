@@ -1,0 +1,103 @@
+/* Theme: Parchment
+ *
+ * A page from an old book: laid paper with its wire marks and fibres, brown-black ink,
+ * a book face (Sitka, drawn for reading on screens), a wax-red seal for the mark, green
+ * ink for the accent and gold leaf on what loads. The paper is toned down rather than
+ * white, the thumbnails sit on it like mounted plates, and what floats is a small sheaf
+ * of pages. Every meaning keeps a colour of its own, as an illuminator's pigments.
+ *
+ * It uses a file of its own: parchment/paper.svg, the paper, through --backdrop.
+ */
+:root {
+  color-scheme: light;
+
+  /* Paper and ink */
+  --bg: #e6dbc4;
+  --backdrop: url("/static/themes/parchment/paper.svg");
+  --backdrop-size: 320px 320px;
+  --surface: #f0e7d5;
+  --surface-2: #f9f2e3;
+  --surface-sunk: #dccfb5;
+  --scrollbar: #a08a68 #e6dbc4;
+  --ink: #2b2118;
+  --ink-2: #4a3d30;
+  --ink-3: #5c4e3e;
+  --line: #cdbd9d;
+  --line-strong: #7f6e56;
+
+  /* Green ink, and a seal of red wax */
+  --accent: #2b5d46;
+  --accent-hover: #204a37;
+  --accent-ink: #fbf5e8;
+  --accent-soft: #dadbb4;
+  --brand-bg: #8e2c20;
+  --brand-ink: #f9f2e3;
+
+  /* Meaning */
+  --removed: #8f3d17;
+  --danger: #96211a;
+  --danger-soft: #f3d8cb;
+  --warn: #714800;
+  --warn-soft: #f1dfb2;
+  --ok: #28602f;
+  --focus: #5b3aa6;
+
+  /* Tag categories */
+  --cat-general: #2a5488;
+  --cat-artist: #744b00;
+  --cat-copyright: #87297b;
+  --cat-character: #28602f;
+  --cat-species: #933913;
+  --cat-meta: #5c5044;
+  --cat-lore: #17625c;
+  --cat-contributor: #573c9e;
+  --cat-invalid: #96211a;
+  --cat-other: #5c5044;
+
+  /* Thumbnail labels: marks on slips of paper */
+  --tile-label-bg: rgb(249 242 227 / 0.92);
+  --rating-ink: #fbf5e8;
+  --rating-general: #2c6534;
+  --rating-sensitive: #566010;
+  --rating-questionable: #7d5600;
+  --rating-explicit: #8a2019;
+  --icon-id: "№";
+  --icon-favorites: "♡";
+  --icon-pool: "§";
+  --icon-uploaded: "⧗";
+
+  /* Type: a book face, with a book's old-style figures */
+  --font-ui: "Sitka Text", "Iowan Old Style", Charter, "Palatino Linotype", Palatino,
+             "Noto Serif", var(--font-cjk-serif), serif;
+  --font-syntax: "Cascadia Mono", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
+  --fs-xs: 12px;
+  --fs-s: 13px;
+  --fs-m: 13.5px;
+  --fs-l: 16px;
+  --fs-xl: 23px;
+  --fs-count: 28px;
+  --fw-medium: 600;
+  --fw-strong: 700;
+  --lh: 1.5;
+
+  /* Shape and space: trimmed corners, wide margins */
+  --r-s: 2px;
+  --r-m: 3px;
+  --r-pill: 3px;
+  --control-h: 28px;
+  --menu-h: 34px;
+  --dock-left: 268px;
+  --tile-gap: 10px;
+
+  /* Depth: the edges of the pages beneath, and a lamp's soft shade */
+  --shadow-float: 2px 2px 0 #f0e7d5, 3px 3px 0 #b8a683, 5px 5px 0 #f0e7d5, 6px 6px 0 #b8a683,
+                  10px 14px 32px rgb(70 46 20 / 0.28);
+  --scrim: rgb(52 38 24 / 0.42);
+
+  /* Motion: a page settling, with gold leaf on what loads */
+  --loading: #2b5d46;
+  --loading-2: #c0902f;
+  --loading-track: rgb(43 93 70 / 0.16);
+  --dur: 180ms;
+  --ease: cubic-bezier(.25, .6, .3, 1);
+}

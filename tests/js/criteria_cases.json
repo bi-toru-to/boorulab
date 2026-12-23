@@ -1,0 +1,156 @@
+[
+ {
+  "value": {
+   "categories": [
+    "series"
+   ]
+  },
+  "text": "categories=series"
+ },
+ {
+  "value": {
+   "is_active": true
+  },
+  "text": "is_active=true"
+ },
+ {
+  "value": {
+   "creator_ids": [
+    "1234"
+   ]
+  },
+  "text": "creator_ids=1234"
+ },
+ {
+  "value": {
+   "min_post_count": 10
+  },
+  "text": "min_post_count=10"
+ },
+ {
+  "value": {
+   "max_post_count": 50
+  },
+  "text": "max_post_count=50"
+ },
+ {
+  "value": {
+   "min_median_score": 20.0
+  },
+  "text": "min_median_score=20"
+ },
+ {
+  "value": {
+   "max_median_score": 100.0
+  },
+  "text": "max_median_score=100"
+ },
+ {
+  "value": {
+   "created_after": "2020"
+  },
+  "text": "created_after=2020"
+ },
+ {
+  "value": {
+   "created_before": "2021-06"
+  },
+  "text": "created_before=2021-06"
+ },
+ {
+  "value": {
+   "dominant_rating": [
+    "safe"
+   ]
+  },
+  "text": "dominant_rating=safe"
+ },
+ {
+  "value": {
+   "dominant_media": [
+    "image"
+   ]
+  },
+  "text": "dominant_media=image"
+ },
+ {
+  "value": {
+   "name": "cat comic"
+  },
+  "text": "name=cat comic"
+ },
+ {
+  "value": {
+   "name_matches": "*_by_tom*"
+  },
+  "text": "name_matches=*_by_tom*"
+ },
+ {
+  "value": {
+   "any_top_tag": "cat"
+  },
+  "text": "any_top_tag=cat"
+ },
+ {
+  "value": {
+   "all_top_tags": "cat, forest"
+  },
+  "text": "all_top_tags=cat, forest"
+ },
+ {
+  "value": {
+   "description_contains": "comic"
+  },
+  "text": "description_contains=comic"
+ },
+ {
+  "value": {
+   "any_post": {
+    "require": "cat"
+   }
+  },
+  "text": "any_post=(require=cat)"
+ },
+ {
+  "value": {
+   "all_posts": {
+    "ratings": [
+     "safe"
+    ]
+   }
+  },
+  "text": "all_posts=(ratings=safe)"
+ },
+ {
+  "value": {
+   "any_post": {
+    "min_score": 100,
+    "require": "cat, dog"
+   }
+  },
+  "text": "any_post=(min_score=100; require=cat, dog)"
+ },
+ {
+  "value": {
+   "frac_posts": {
+    "query": {
+     "ratings": [
+      "safe"
+     ]
+    },
+    "at_least": 0.9
+   }
+  },
+  "text": "frac_posts=(at_least=0.9; ratings=safe)"
+ },
+ {
+  "value": {
+   "categories": [
+    "collection",
+    "series"
+   ],
+   "min_post_count": 10
+  },
+  "text": "categories=collection, series; min_post_count=10"
+ }
+]

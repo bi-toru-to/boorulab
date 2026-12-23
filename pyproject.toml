@@ -1,0 +1,136 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boorulab"
+dynamic = ["version"]
+description = "Query, filter and save imageboard (booru) posts from a local copy of the whole catalogue"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "bi-toru-to" }]
+keywords = [
+    "booru",
+    "imageboard",
+    "safebooru",
+    "e621",
+    "danbooru",
+    "gelbooru",
+    "downloader",
+    "tags",
+    "archive",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Multimedia :: Graphics",
+]
+requires-python = ">=3.11"
+dependencies = [
+    # One patch line, held until further notice (docs/decisions.md, D3): what installs is
+    # what was tested and measured, and Windows' Smart App Control blocks some other
+    # versions' files, 2.2.0's among them.
+    "polars~=2.1.0",
+    "pydantic>=2.13",
+    # Imported directly for a query step's schema; pydantic pins the version.
+    "pydantic-core",
+    "aiohttp>=3.14.4",
+    # aiohttp's own dependencies, at versions without a known advisory; yarl is also
+    # imported directly.
+    "multidict>=6.9.1",
+    "yarl>=1.24",
+    "rich>=13",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+images = ["pyvips[binary]>=3.2"]
+# API keys in the system keychain (boorulab auth set); without it, the environment or a
+# plain-text file in the user's config folder.
+keyring = ["keyring>=25"]
+# ruff and mypy at one version each, so what they say matches CI.
+dev = ["pytest>=8", "ruff==0.17.3", "mypy==2.4.1"]
+# The docs site (zensical.toml), at one version, since Zensical is in beta.
+docs = ["zensical==0.1.4"]
+
+[project.urls]
+Homepage = "https://github.com/bi-toru-to/boorulab"
+Repository = "https://github.com/bi-toru-to/boorulab"
+Issues = "https://github.com/bi-toru-to/boorulab/issues"
+Changelog = "https://github.com/bi-toru-to/boorulab/blob/main/CHANGELOG.md"
+Security = "https://github.com/bi-toru-to/boorulab/security/policy"
+Extensions = "https://github.com/bi-toru-to/boorulab-extensions"
+
+[project.scripts]
+boorulab = "boorulab.__main__:main"
+
+[tool.setuptools.dynamic]
+# One source: boorulab/_version.py (read without importing the package).
+version = { attr = "boorulab._version.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["boorulab*"]
+
+[tool.setuptools.package-data]
+# The app's pages, scripts, styles and themes, the skill for agents, the language
+# files, and the typing stub.
+boorulab = ["gui/static/**/*", "skill/*", "locales/*.json", "i18n/kit_files/*", "_generated.pyi"]
+
+[tool.pytest.ini_options]
+# The extensions too: a change to BooruLab can break one (a text it now shows itself).
+testpaths = ["tests", "extensions"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = [".claude", ".work"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B", "N", "ANN", "S", "C901"]
+# Any is the honest type for a filter's value or a JSON payload.
+ignore = ["ANN401"]
+
+[tool.ruff.lint.mccabe]
+# A function this tangled is split, or says on its line why it is one piece.
+max-complexity = 15
+
+[tool.ruff.lint.per-file-ignores]
+# Every function in the library and the pack is annotated; tests, scripts and recipes
+# are read as examples, where annotations would be noise. The security rules (S) hold
+# for everything shipped; a call they flag says why it is safe on its line.
+"tests/**" = ["ANN", "S"]
+# Release and measurement scripts run the commands they build, on the developer's computer.
+"scripts/**" = ["ANN", "S603", "S607"]
+"recipes/**" = ["ANN"]
+# Cancelled and RunFailed are public names that say what happened; an Error suffix would
+# read worse, and renaming them would break callers.
+"boorulab/errors.py" = ["N818"]
+
+[tool.mypy]
+python_version = "3.11"
+# The library, the ComfyUI pack, and the recipes, which people copy from; not tests.
+# The extensions check themselves.
+files = [
+    "boorulab",
+    "comfyui",
+    "recipes",
+]
+plugins = ["pydantic.mypy"]
+# Optional and untyped third-party modules: pyvips and keyring are extras, and the
+# ComfyUI modules exist only inside ComfyUI.
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true

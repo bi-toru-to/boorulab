@@ -1,0 +1,173 @@
+/* BooruLab design tokens.
+ *
+ * Every colour, font, size, radius, spacing and duration the app uses is one of these
+ * custom properties; app.css never writes a raw value. A theme is a CSS file that
+ * redefines some of them on :root (see /static/themes/). User themes go in the config
+ * folder's themes/ directory, and extensions can register their own.
+ *
+ * These defaults are the light palette and the structural scale.
+ */
+:root {
+  color-scheme: light;
+
+  /* Surfaces and ink */
+  --bg: #e9ecef;
+  --surface: #f6f7f8;
+  --surface-2: #ffffff;
+  --surface-sunk: #dfe3e8;
+  --backdrop: none;  /* a picture under the page and the results. Name a theme's own
+                       picture from the app's root, url("/user-themes/grid.svg"): a
+                       relative address here is read from app.css, where it is used. */
+  --backdrop-position: 0 0;
+  --backdrop-size: auto;  /* one tile's size, e.g. 40px 40px */
+  --scrollbar: auto;  /* the system's, or two colours: the thumb, then its track */
+  --ink: #18202b;
+  --ink-2: #454e5d;
+  --ink-3: #5b6573;  /* 4.5:1 or more on every ground, as body text needs */
+  --line: #cdd3da;
+  --line-strong: #7e8691;  /* 3:1 or more against every ground, as control borders need */
+
+  /* The one accent, and what is on it */
+  --accent: #0b6e79;
+  --accent-hover: #095d66;
+  --accent-ink: #ffffff;
+  --accent-soft: #d5ecee;
+  --brand-bg: var(--accent);      /* the mark in the menu bar */
+  --brand-ink: var(--accent-ink);
+
+  /* Meaning */
+  --removed: #b5532b;      /* what a filter took away, in the funnel */
+  --kept: var(--accent);
+  --danger: #b42318;
+  --danger-soft: #fbe4e1;
+  --warn: #9a5b06;
+  --warn-soft: #fbefd9;
+  --ok: #1f7a3a;
+  --focus: #1d63d6;
+
+  /* Tag categories, by the site's names (booru convention) */
+  --cat-general: #3b6aa8;
+  --cat-artist: #b07400;
+  --cat-copyright: #a3229c;
+  --cat-character: #23863a;
+  --cat-species: #c2491c;
+  --cat-meta: #66717f;
+  --cat-lore: #2f7f6b;
+  --cat-contributor: #6c4bb8;
+  --cat-invalid: #b42318;
+  --cat-other: #66717f;
+
+  /* Thumbnail labels (View → Thumbnail labels). Each icon is the text shown before a
+     label's value; a rating's colour goes by what it means on the shared scale, so
+     e621's safe and Danbooru's general share one. */
+  --tile-label-bg: color-mix(in srgb, var(--surface-2) 85%, transparent);
+  --tile-label-ink: var(--ink);
+  --rating-ink: #ffffff;
+  --rating-general: #2c6e35;
+  --rating-sensitive: #5e6b14;
+  --rating-questionable: #8f6c00;
+  --rating-explicit: #8c1c1c;
+  --icon-id: "#";
+  --icon-score: "▲";
+  --icon-score-down: "▼";
+  --icon-favorites: "★";
+  --icon-media-video: "▶";
+  --icon-media-animation: "↻";
+  --icon-media-flash: "ϟ";
+  --icon-pool: "≡";
+  --icon-pixels: "⛶";
+  --icon-size: "▤";
+  --icon-uploaded: "◷";
+
+  /* Type */
+  /* Chinese, Japanese and Korean faces, set for the page's language at the end of this
+     file: one Han character takes a different form in each (直, 骨, 写). A theme puts
+     the one that goes with its own faces into its font list, rather than naming such
+     fonts itself. These have Latin and Russian letters too, so a font that macOS has and
+     one that Linux has go before it: Georgia, "Noto Serif", var(--font-cjk-serif), serif. */
+  --font-cjk: "Yu Gothic UI", "Microsoft YaHei UI", "Noto Sans CJK JP";
+  --font-cjk-serif: "Yu Mincho", "SimSun", "Noto Serif CJK JP";
+  --font-cjk-mono: "MS Gothic", "NSimSun", "Noto Sans Mono CJK JP";
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
+             "Helvetica Neue", Arial, var(--font-cjk), sans-serif;
+  --font-syntax: "Cascadia Mono", "Cascadia Code", ui-monospace, Consolas, "SF Mono",
+                 Menlo, monospace;
+  --fs-xs: 11px;
+  --fs-s: 12px;
+  --fs-m: 13px;
+  --fs-l: 14.5px;
+  --fs-xl: 18px;
+  --fs-count: 22px;
+  --fw-normal: 400;
+  --fw-medium: 560;
+  --fw-strong: 680;
+  --lh: 1.45;
+
+  /* Shape and space */
+  --r-s: 3px;
+  --r-m: 6px;
+  --r-pill: 999px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --control-h: 26px;
+  --menu-h: 30px;
+  --bar-h: 6px;
+  --dock-left: 260px;
+  --dock-right: 300px;
+  --dock-bottom: 210px;
+  --tile: 180px;
+  --tile-gap: 4px;
+  --search-max: 680px;
+  --loading: var(--accent);
+  --loading-2: var(--focus);
+  --loading-track: color-mix(in srgb, var(--accent) 14%, transparent);
+
+  /* Depth: only floating things get a shadow */
+  --shadow-float: 0 6px 24px rgb(24 32 43 / 0.16), 0 1px 3px rgb(24 32 43 / 0.12);
+  --scrim: rgb(24 32 43 / 0.32);
+
+  /* Motion */
+  --dur: 140ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --ease-move: cubic-bezier(.45, .05, .55, .95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; }
+}
+
+/* One Han character is drawn differently in Japanese, in Chinese and in Korean (直, 骨,
+   写): each language's own fonts, so the page shows its forms -- in a theme too, through
+   --font-cjk and the others (Windows' fonts, then macOS's, then Noto's; a font that is
+   not there passes to the next: on a Mac PingFang may be a download, the one after it
+   is always there). In these languages the interface puts them before system-ui.
+   :where() keeps these rules at the weight of a plain :root, so a theme's --font-ui,
+   loaded after, still wins. */
+:root:where(:lang(ja)) {
+  --font-cjk: "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP";
+  --font-cjk-serif: "Yu Mincho", "MS Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP",
+                    "Noto Serif JP";
+  --font-cjk-mono: "MS Gothic", "Noto Sans Mono CJK JP";
+}
+:root:where(:lang(zh-Hans)) {
+  --font-cjk: "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC",
+              "Noto Sans SC";
+  --font-cjk-serif: "SimSun", "Songti SC", "Noto Serif CJK SC", "Noto Serif SC";
+  --font-cjk-mono: "NSimSun", "Noto Sans Mono CJK SC";
+}
+:root:where(:lang(zh-Hant)) {
+  --font-cjk: "Microsoft JhengHei UI", "PingFang TC", "Heiti TC", "Noto Sans CJK TC", "Noto Sans TC";
+  --font-cjk-serif: "PMingLiU", "Songti TC", "Noto Serif CJK TC", "Noto Serif TC";
+  --font-cjk-mono: "MingLiU", "Noto Sans Mono CJK TC";
+}
+:root:where(:lang(ko)) {
+  --font-cjk: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR";
+  --font-cjk-serif: "Batang", "AppleMyungjo", "Noto Serif CJK KR", "Noto Serif KR";
+  --font-cjk-mono: "GulimChe", "Noto Sans Mono CJK KR";
+}
+:root:where(:lang(ja), :lang(zh-Hans), :lang(zh-Hant), :lang(ko)) {
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", var(--font-cjk), system-ui, sans-serif;
+}

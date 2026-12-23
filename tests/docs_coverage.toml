@@ -1,0 +1,128 @@
+# Where the docs site's feature catalogue describes each user-facing item.
+#
+# tests/docs_inventory.py lists the items from the code; tests/test_docs_site.py fails if
+# one has no place here, or a place that doesn't exist. Keys are item ids, or patterns
+# over them ("tool:*"); an exact key wins over a pattern. A value is either
+#   "features/page.md#entry"   the entry that describes it, or
+#   "features/page.md"         the page its entry will go on (not written yet).
+# A bare page is allowed while the catalogue is being written; BOORULAB_DOCS_RELEASE=1
+# makes each one fail, so nothing is published half-placed.
+# Items that need no entry of their own go in [internal], each with the reason.
+
+[place]
+# Search
+"cli:query" = "features/see-before-saving.md#funnel"
+"cli:filters" = "features/search.md#filters"
+"cli:attributes" = "features/save.md#named-folders"
+"cli:tags" = "features/search.md#related-tags"
+"cli:tags search" = "features/search.md#related-tags"
+"cli:tags related" = "features/search.md#related-tags"
+"cli:pools" = "features/search.md#pools"
+"cli:lists" = "features/search.md#post-lists"
+"cli:lists from-files" = "features/search.md#post-lists"
+"screen:tags" = "features/search.md#related-tags"
+"panel:query" = "features/search.md#booru-search"
+"panel:filters" = "features/search.md#filters"
+"panel:saved" = "features/search.md#saved-searches"
+"panel:lists" = "features/search.md#post-lists"
+"dialog:Search" = "features/search.md#booru-search"
+"dialog:Search syntax" = "features/search.md#booru-search"
+"dialog:Add to a list" = "features/search.md#post-lists"
+"dialog:A list of the files on disk" = "features/search.md#post-lists"
+"dialog:A post list from the record" = "features/search.md#post-lists"
+"dialog:Link a file of posts" = "features/search.md#post-lists"
+
+# Sites and databases
+"cli:sites" = "features/sites.md#built-in-sites"
+"cli:site" = "features/sites.md#built-in-sites"
+"cli:auth*" = "features/sites.md#accounts"
+"cli:api*" = "features/sites.md#api-fetch"
+"cli:db" = "features/sites.md#local-database"
+"cli:db status" = "features/sites.md#local-database"
+"cli:db build" = "features/sites.md#local-database"
+"cli:db download" = "features/sites.md#local-database"
+"cli:db update" = "features/sites.md#update"
+"cli:db append" = "features/sites.md#exports"
+"cli:db export" = "features/sites.md#exports"
+"screen:sources" = "features/sites.md#local-database"
+"dialog:Add a folder" = "features/sites.md#local-database"
+"dialog:Build a database from a site's exports" = "features/sites.md#local-database"
+"dialog:Update {name}" = "features/sites.md#update"
+"dialog:{site} account" = "features/sites.md#accounts"
+"tool:compare_databases" = "features/sites.md#several-sites"
+
+# See it before you save it
+"panel:funnel" = "features/see-before-saving.md#funnel"
+"panel:inspector" = "features/see-before-saving.md#inspector"
+"view:*" = "features/see-before-saving.md#views"
+"dialog:Post" = "features/see-before-saving.md#inspector"
+
+# Save
+"cli:get" = "features/save.md#named-folders"
+"cli:resize" = "features/save.md#resize"
+"stage:download" = "features/save.md#named-folders"
+"stage:tag_files" = "features/save.md#tag-files"
+"stage:resize" = "features/save.md#resize"
+"panel:save" = "features/save.md#named-folders"
+
+# Keep it current
+"cli:run" = "features/keep-current.md#collections"
+"cli:profile" = "features/keep-current.md#collections"
+"cli:profile init" = "features/keep-current.md#collections"
+"screen:collections" = "features/keep-current.md#collections"
+"screen:history" = "features/keep-current.md#history"
+"panel:jobs" = "features/keep-current.md#jobs"
+"dialog:Add to a collection" = "features/keep-current.md#collections"
+"dialog:Folder for “{batch}”" = "features/keep-current.md#collections"
+"dialog:Rename “{batch}”" = "features/keep-current.md#collections"
+"dialog:Search of “{batch}”" = "features/keep-current.md#collections"
+"dialog:How {name} saves" = "features/keep-current.md#collections"
+
+# The app
+"cli:app" = "features/app.md#browser-app"
+"screen:workbench" = "features/app.md#browser-app"
+"dialog:Settings" = "features/app.md#make-it-yours"
+"dialog:Keyboard shortcuts" = "features/app.md#make-it-yours"
+"dialog:About BooruLab" = "features/app.md#help-mode"
+"dialog:Update BooruLab" = "features/app.md#update"
+"cli:update" = "features/app.md#update"
+"dialog:Keep as a preset" = "features/app.md#presets"
+
+# The command line
+"cli:schema" = "features/command-line.md#schemas"
+
+# ComfyUI and prompts
+"comfyui:*" = "features/comfyui.md#comfyui-nodes"
+"cli:prompt*" = "features/comfyui.md#prompts"
+"cli:tags export*" = "features/comfyui.md#tag-files-for-tools"
+
+# Language models
+"cli:mcp" = "features/language-models.md#mcp"
+"cli:tools" = "features/language-models.md#agent-tools"
+"cli:tool" = "features/language-models.md#agent-tools"
+"cli:skill" = "features/language-models.md#agent-tools"
+"cli:call" = "features/command-line.md#call"
+"tool:*" = "features/language-models.md#mcp"
+
+# Languages
+"cli:locale*" = "features/languages.md#translate"
+
+# Extensions
+"extension:one_per_pool" = "features/extensions.md#one-per-pool"
+"extension:video_ffmpeg" = "features/extensions.md#videos"
+"extension:video_advanced" = "features/extensions.md#videos-advanced"
+"extension:similar_images" = "features/extensions.md#similar-pictures"
+"extension:smallest_format" = "features/extensions.md#smallest-format"
+"extension:other_names" = "features/extensions.md#other-names"
+"extension:checksums" = "features/extensions.md#checksums"
+"extension:compare_runs" = "features/extensions.md#compare-runs"
+"extension:drop_implied" = "features/extensions.md#drop-implied"
+"extension:keep_only" = "features/extensions.md#keep-only"
+"extension:export_as" = "features/extensions.md#export-as"
+"extension:retag" = "features/extensions.md#retag"
+"extension:trainer_handoff" = "features/extensions.md#handoff"
+"extension:minigame" = "features/extensions.md#minigame"
+
+[internal]
+"dialog:Delete a preset" = "the confirmation before a preset is deleted, part of Keep as a preset"
+"dialog:Delete the collection “{name}”?" = "the confirmation before a collection is deleted"

@@ -1,0 +1,129 @@
+# Changelog
+
+What changed in each release of BooruLab, and what you need to do about it, newest first.
+
+**Versions:** [0.1.0 (2026-12-23)](#010-2026-12-23)
+
+## 0.1.0 (2026-12-23)
+
+The first release.
+
+- Query an imageboard's whole catalogue on your disk. Danbooru, Safebooru, e621 and
+  Gelbooru are built in, and any other board is a site profile in the sites folder.
+- Build a site's database from the export files it lists, with one command or one button:
+  `boorulab db download --build --topup`, or **Build from a site's exports…** in the app.
+  They hold every post's tags and details as of their date, and no images or videos.
+  `boorulab db update`, or **Update…**, brings a database up to date, using whatever its
+  site offers. BooruLab contacts a site only when you ask it to.
+- Filter, sample and save posts, with tag files, resizing, naming templates, and
+  collections that bring their folders up to date.
+- Search several sites' databases in one grid, each picture once. Show those on any of
+  them, on every one, only on the first, or on at least as many as you choose.
+  - Save or collect what it shows into one folder. Each picture comes from the first site
+    in your order that has it, or from the post with the most tags, the highest score or
+    the most favourites.
+  - Names never clash, and every other site's tags can go beside each picture. You choose
+    what a clashing name gets and what other sites' tag files are called. One site's tag
+    files can have options of their own.
+  - Balancing steps such as "at most 3 per artist" count every site's pictures together,
+    or each site's own if you untick that.
+  - The grid shows exactly the posts a save would take, in the save's order.
+- A local web app, a ComfyUI node pack, and tools for language models: an MCP server and a
+  skill for agents with a shell.
+- A documentation site: a catalogue of every feature, each saying where to use it, and
+  references for every command, search term and option, written from the code.
+- A log for when something goes wrong: `-v`, `--debug` (with tracebacks) and `--log FILE`
+  anywhere in a command.
+- Files BooruLab keeps are written whole and say their format. A newer one is refused rather
+  than misread.
+- A database build or append replaces the tables completely or not at all. One stopped
+  halfway, even by a crash, leaves the database as it was.
+- A save stopped or failed partway is finished by the next one into the same folder. A post
+  counts as saved there only once every step has run for it, its tag file and resizing
+  included. So "Leave out posts saved here before" never leaves a half-done post out.
+- A collection's folder is in the database's folder unless you give it a whole path, and
+  the app shows it in full. A new collection can be given its folder as it is made.
+  - A batch's search can be changed where the batch is listed.
+  - A batch can be renamed there too. Its folder and what was saved into it go with it, so
+    nothing is fetched again. Or the old folder stays as it is, and the batch fetches
+    everything again into a new one. While the collection is saving, its batches keep
+    their names.
+- Nothing a collection or list says is run. Opening its folder opens a folder, and a list
+  opens as text. FFmpeg is the one on PATH or in `BOORULAB_FFMPEG`, never a saved setting.
+- An API key goes only to the API address it was stored for, so a site file someone sends
+  you can't move a site's key elsewhere. A key is kept in one place: storing it in the
+  keychain removes the plain-text copy, and storing it in the file removes the keychain's.
+- The portable zip carries the licence of everything in it, libvips' LGPL texts and notices
+  included.
+- The portable zip updates itself: Help > Update BooruLab… in the app, or `update.bat`.
+  - It downloads the latest release, checks it, and puts it in place. If the new one
+    doesn't start, the old one is put back.
+  - `boorulab update` says whether a newer version is out.
+  - The zip's file name is the same in every release, so a link to the latest one never
+    changes.
+- SECURITY.md: how to report a vulnerability, what to do if a key leaks, and everything
+  BooruLab keeps on your computer.
+- Deleting a saved search or removing a collection's batch can be undone.
+- The thumbnail cache keeps to a size you set (1 GB by default).
+- Originals are checked against the site's md5. A copy from another host that differs is
+  kept but reported as unverified.
+- Agents save only when allowed (`boorulab tool --allow-save`). They save only under the
+  database's folder or a folder named with `--save-root`.
+- Post lists, made from ids, md5s or files you already have, combine in searches as tags do
+  (`list:a,b`, `-list:seen`). Pools combine the same way, and a pool search can say what its
+  posts must be.
+- Thumbnail labels you choose, keyboard shortcuts for every command, resizable dialogs and
+  saved layouts. In a narrow window or at 200% zoom, the side panels open over the results.
+  The top bar then takes a second line (a third in the narrowest) rather than hiding any of
+  it.
+- Six themes: light, dark and high contrast, and three with a look of their own. Parchment
+  is a page from an old book, Saffron the spice and its flower, and Blueprint an
+  engineering drawing. A theme of your own is a CSS file in the themes folder, with any
+  fonts and pictures it uses beside it.
+- Ctrl+Z does what a notice's **Undo** does, or takes back the last change to the search.
+  A batch's rename can be undone with it on the Collections screen after its notice has
+  gone, until the collection is changed again.
+- The results by keyboard: one Tab stop, the arrow keys between posts, Space to pick one
+  and Enter to enlarge it.
+- The app in Japanese, Simplified Chinese and Russian, translated by a language model, and
+  `boorulab locale kit` to translate it into another language.
+- Extensions: anything a registry holds can come from an extension, and an extension can
+  open a registry of its own. A registry holds filters, steps, file handlers, operations,
+  sites or views.
+  - Fourteen are published beside BooruLab, in
+    [boorulab-extensions](https://github.com/bi-toru-to/boorulab-extensions). They range
+    from implied tags dropped from tag files to similar pictures among what you saved.
+  - Settings > Extensions > Check for newer versions, and `boorulab update --extensions`,
+    say which installed extensions have a newer version out. Each is asked of the GitHub
+    repository it says it is published in, only when you ask. Nothing is downloaded or
+    installed.
+- `import boorulab` loads in a tenth of a second, and a count asked again answers at once
+  ([measured](docs/measured.md)).
+- Safebooru is built in, needs no account, and is listed first. With no database yet, the
+  app offers to search it live in one click.
+- A site whose file paths are not built from the md5 keeps each file's place in the posts'
+  `file_path`. `{file_path|parent}` and `{file_path|basename}` split it in a link template.
+- A site's API may answer in XML.
+- An extension can bring settings of its own from Python as well as from the app. A
+  setting's name another extension or the app has is refused.
+- A copy fetched from another host, when the site no longer has a file, is fetched only over
+  https from a public address: never from this computer or the local network.
+- Errors about a record, a saved search or an empty export say what there is, or what to
+  do next.
+- The README says who BooruLab is for and what to back up, and `docs/decisions.md` records
+  why it is built as it is.
+- Pages of their own for writing an extension ([docs/extending.md](docs/extending.md)),
+  translating the app ([docs/translating.md](docs/translating.md)) and reading a database
+  with other tools ([docs/sites/database-files.md](docs/sites/database-files.md)).
+- A Sites part of the docs, beside the feature catalogue
+  ([docs/sites/index.md](docs/sites/index.md)):
+  - a page for each built-in site: its API, account, ratings, tag categories, files and
+    what its posts lack;
+  - building a database from exports, an API or another BooruLab export;
+  - adding a site with a profile.
+
+Report a problem or ask for a feature in the project's
+[issue tracker](https://github.com/bi-toru-to/boorulab/issues). Report a security problem
+privately, as [SECURITY.md](SECURITY.md) says.
+
+Checked against BooruLab 0.1.0 by bi-toru-to.

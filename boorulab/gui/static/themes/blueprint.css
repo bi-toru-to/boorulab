@@ -1,0 +1,115 @@
+/* Theme: Blueprint
+ *
+ * An engineering drawing: white linework on blueprint blue, over a drawn grid with a
+ * registration cross at each module. Lettering is Bahnschrift, the DIN 1451 face of
+ * technical drawings (Avenir Next Condensed on a Mac, whose own DIN is bold only; Noto
+ * Sans on Linux), with Cascadia Mono for queries; panels and controls are outlined
+ * more than filled; what is chosen is marked with a yellow highlighter; thumbnails carry
+ * drafting symbols (⌀ a file's size, ↔ its dimensions); what floats is framed by the
+ * double rule of a title block.
+ *
+ * It uses a file of its own: blueprint/grid.svg, the grid, through --backdrop.
+ * (A theme of your own names its picture as /user-themes/<file>.)
+ */
+:root {
+  color-scheme: dark;
+
+  /* The sheet */
+  --bg: #12385f;
+  --backdrop: url("/static/themes/blueprint/grid.svg");
+  --backdrop-size: 120px 120px;
+  --surface: #143d68;
+  --surface-2: #184572;
+  --surface-sunk: #0f3054;
+  --scrollbar: #6f9ac6 #12385f;
+  --ink: #eaf2fb;
+  --ink-2: #c5d8ec;
+  --ink-3: #b3cce4;
+  --line: #3a6c9f;
+  --line-strong: #9abada;
+
+  /* The highlighter */
+  --accent: #f7d56a;
+  --accent-hover: #fbe296;
+  --accent-ink: #0f3054;
+  --accent-soft: #24547f;
+  --brand-bg: var(--ink);
+  --brand-ink: var(--bg);
+
+  /* Meaning */
+  --removed: #ffb98a;
+  --danger: #ffb8b8;
+  --danger-soft: #4f2f4a;
+  --warn: #ffc079;
+  --warn-soft: #4a4232;
+  --ok: #8ee0a6;
+  --focus: #9be7ff;
+
+  /* Tag categories */
+  --cat-general: #a9d3fa;
+  --cat-artist: #f7d56a;
+  --cat-copyright: #efb3fb;
+  --cat-character: #8ee0a6;
+  --cat-species: #ffb98a;
+  --cat-meta: #b9cbe0;
+  --cat-lore: #85e0d4;
+  --cat-contributor: #d2c4ff;
+  --cat-invalid: #ffb8b8;
+  --cat-other: #b9cbe0;
+
+  /* Thumbnail labels: callouts in drafting symbols */
+  --tile-label-bg: rgb(15 48 84 / 0.9);
+  --tile-label-ink: var(--ink);
+  --rating-ink: #0f3054;
+  --rating-general: #8ee0a6;
+  --rating-sensitive: #d8e57f;
+  --rating-questionable: #f7d56a;
+  --rating-explicit: #ff9f9f;
+  --icon-id: "№";
+  --icon-score: "△";
+  --icon-score-down: "▽";
+  --icon-favorites: "☆";
+  --icon-media-video: "▷";
+  --icon-media-animation: "⟳";
+  --icon-media-flash: "⌁";
+  --icon-pool: "⊞";
+  --icon-pixels: "↔";
+  --icon-size: "⌀";
+  --icon-uploaded: "⊙";
+
+  /* Lettering */
+  --font-ui: Bahnschrift, "Roboto Condensed", "Avenir Next Condensed", "Segoe UI",
+             "Noto Sans", var(--font-cjk), system-ui, sans-serif;
+  --font-syntax: "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  --fs-xs: 12px;
+  --fs-s: 13px;
+  --fs-m: 13.5px;
+  --fs-l: 15.5px;
+  --fs-xl: 21px;
+  --fs-count: 28px;
+  --fw-medium: 500;
+  --fw-strong: 600;
+  --lh: 1.45;
+
+  /* Square corners, wide gutters that show the grid */
+  --r-s: 0;
+  --r-m: 0;
+  --r-pill: 0;
+  --menu-h: 32px;
+  --tile-gap: 14px;
+  --dock-left: 250px;
+  --dock-right: 290px;
+
+  /* A title block's double rule, and the sheet's own shade */
+  --shadow-float: 0 0 0 1px #9abada, 0 0 0 4px #12385f, 0 0 0 5px #9abada,
+                  0 12px 28px rgb(4 18 36 / 0.5);
+  --scrim: rgb(8 28 50 / 0.66);
+
+  /* Motion: a plotter's even pace */
+  --loading: var(--accent);
+  --loading-2: var(--ink);
+  --loading-track: rgb(247 213 106 / 0.15);
+  --dur: 130ms;
+  --ease: linear;
+  --ease-move: linear;
+}

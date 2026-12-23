@@ -1,0 +1,249 @@
+/* BooruLab's part of ComfyUI's page: the suggestion list, the label following a dragged
+   post, the sidebar's notes and the jobs panel. Surfaces and text take ComfyUI's own
+   theme variables; what is BooruLab's is a custom property below, so a user stylesheet
+   (ComfyUI's user.css) can change any of it. */
+
+:root {
+  --boorulab-radius: 6px;
+  --boorulab-surface: var(--comfy-menu-bg, #222);
+  --boorulab-raised: var(--comfy-input-bg, #444);
+  --boorulab-text: var(--fg-color, #ddd);
+  --boorulab-muted: var(--descrip-text, #999);
+  --boorulab-border: var(--border-color, #555);
+  --boorulab-accent: #6f9be8;
+  --boorulab-ok: #6fcf8a;
+  --boorulab-warn: #f0b54a;
+  --boorulab-error: #ff8a7a;
+  /* A tag's category, as the app's dark theme colours it. */
+  --boorulab-cat-general: #8fb5e8;
+  --boorulab-cat-artist: #f2b53a;
+  --boorulab-cat-copyright: #e17ad9;
+  --boorulab-cat-character: #6fd08a;
+  --boorulab-cat-species: #f08a5d;
+  --boorulab-cat-meta: #b4bdca;
+  --boorulab-cat-lore: #6cc9b0;
+  --boorulab-cat-contributor: #b49cf0;
+  --boorulab-cat-invalid: #ff8a7a;
+  --boorulab-cat-other: #b4bdca;
+}
+
+/* ---- tag suggestions ---- */
+
+.boorulab-suggestions {
+  position: fixed;
+  z-index: 10000;
+  min-width: 240px;
+  max-width: 420px;
+  max-height: 264px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--boorulab-border);
+  border-radius: var(--boorulab-radius);
+  background: var(--boorulab-surface);
+  color: var(--boorulab-text);
+  font: 12px/1.5 Inter, system-ui, sans-serif;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
+}
+
+.boorulab-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.boorulab-suggestion:hover,
+.boorulab-suggestion.is-active { background: var(--boorulab-raised); }
+
+.boorulab-suggestion::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--boorulab-cat, var(--boorulab-cat-other));
+}
+
+.boorulab-suggestion[data-cat="general"] { --boorulab-cat: var(--boorulab-cat-general); }
+.boorulab-suggestion[data-cat="artist"] { --boorulab-cat: var(--boorulab-cat-artist); }
+.boorulab-suggestion[data-cat="copyright"] { --boorulab-cat: var(--boorulab-cat-copyright); }
+.boorulab-suggestion[data-cat="character"] { --boorulab-cat: var(--boorulab-cat-character); }
+.boorulab-suggestion[data-cat="species"] { --boorulab-cat: var(--boorulab-cat-species); }
+.boorulab-suggestion[data-cat="meta"] { --boorulab-cat: var(--boorulab-cat-meta); }
+.boorulab-suggestion[data-cat="lore"] { --boorulab-cat: var(--boorulab-cat-lore); }
+.boorulab-suggestion[data-cat="contributor"] { --boorulab-cat: var(--boorulab-cat-contributor); }
+.boorulab-suggestion[data-cat="invalid"] { --boorulab-cat: var(--boorulab-cat-invalid); }
+
+.boorulab-suggestion-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.boorulab-suggestion-count {
+  flex: none;
+  color: var(--boorulab-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.boorulab-hint {
+  margin-top: 2px;
+  padding: 3px 8px 1px;
+  border-top: 1px solid var(--boorulab-border);
+  color: var(--boorulab-muted);
+  font-size: 11px;
+}
+
+/* ---- a post dragged out of the sidebar ---- */
+
+.boorulab-drag {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  padding: 3px 10px;
+  border: 1px solid var(--boorulab-border);
+  border-radius: var(--boorulab-radius);
+  background: var(--boorulab-surface);
+  color: var(--boorulab-text);
+  font: 12px/1.5 Inter, system-ui, sans-serif;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+}
+
+.boorulab-drag.can-drop { border-color: var(--boorulab-accent); }
+
+/* ---- the sidebar ---- */
+
+.boorulab-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* The app's frame is not in the tab but in this layer over it (boorulab.js says why). */
+.boorulab-layer {
+  position: fixed;
+  top: var(--boorulab-layer-top, 0);
+  left: var(--boorulab-layer-left, 0);
+  width: var(--boorulab-layer-width, 0);
+  height: var(--boorulab-layer-height, 0);
+  z-index: var(--boorulab-layer-z, 5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--boorulab-surface);
+}
+
+.boorulab-layer[hidden] {
+  display: none;
+}
+
+.boorulab-layer iframe {
+  flex: 1;
+  width: 100%;
+  border: 0;
+}
+
+.boorulab-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 16px;
+  color: var(--boorulab-muted);
+  font-size: 13px;
+}
+
+.boorulab-note.is-error { color: var(--boorulab-text); }
+
+.boorulab-spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--boorulab-border);
+  border-top-color: var(--boorulab-accent);
+  border-radius: 50%;
+  animation: boorulab-spin 0.9s linear infinite;
+}
+
+@keyframes boorulab-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .boorulab-spinner { animation: none; }
+}
+
+.boorulab-button {
+  padding: 3px 12px;
+  border: 1px solid var(--boorulab-border);
+  border-radius: var(--boorulab-radius);
+  background: var(--boorulab-raised);
+  color: var(--boorulab-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.boorulab-button:hover { border-color: var(--boorulab-accent); }
+
+/* ---- the jobs panel ---- */
+
+.boorulab-jobs {
+  height: 100%;
+  overflow: auto;
+  padding: 8px 14px;
+  color: var(--boorulab-text);
+  font-size: 13px;
+}
+
+.boorulab-jobs-empty { color: var(--boorulab-muted); }
+
+.boorulab-job {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--boorulab-border);
+}
+
+.boorulab-job-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.boorulab-job-state {
+  color: var(--boorulab-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.boorulab-job[data-state="running"] .boorulab-job-state { color: var(--boorulab-accent); }
+.boorulab-job[data-state="done"] .boorulab-job-state { color: var(--boorulab-ok); }
+.boorulab-job[data-state="cancelled"] .boorulab-job-state { color: var(--boorulab-warn); }
+.boorulab-job[data-state="failed"] .boorulab-job-state { color: var(--boorulab-error); }
+
+.boorulab-job-detail {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--boorulab-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.boorulab-job-bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--boorulab-raised);
+}
+
+.boorulab-job-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--boorulab-accent);
+  transition: width 0.3s ease;
+}

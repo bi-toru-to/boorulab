@@ -1,0 +1,31 @@
+# Data. The exports are downloaded by hand and are gigabytes; the database,
+# downloads, thumbnail cache and build scratch are all rebuilt from them.
+/samples/
+/db/
+/downloads/
+/.work/
+/.cache/
+
+# Build and test output
+/dist/
+/build/
+*.egg-info/
+__pycache__/
+*.py[co]
+.pytest_cache/
+*.pre_split
+
+# Local files
+bash.exe.stackdump
+desktop.ini
+Thumbs.db
+.claude/settings.local.json
+# The preview server for galleries in .work/: names this machine's Python.
+.claude/launch.json
+
+# What the app keeps beside a workspace: the user's collections and saved searches.
+/profiles/
+/searches.json
+
+# The docs site, built by zensical from docs/.
+/site/

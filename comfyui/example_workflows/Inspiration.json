@@ -1,0 +1,360 @@
+{
+ "id": "00000000-0000-0000-0000-000000000000",
+ "revision": 0,
+ "last_node_id": 6,
+ "last_link_id": 3,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "BooruLabAssociatedTags",
+   "pos": [
+    40,
+    80
+   ],
+   "size": [
+    400,
+    208
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "database",
+     "name": "database",
+     "type": "COMBO",
+     "widget": {
+      "name": "database"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "search",
+     "name": "search",
+     "type": "STRING",
+     "widget": {
+      "name": "search"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "count",
+     "name": "count",
+     "type": "INT",
+     "widget": {
+      "name": "count"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "syntax",
+     "name": "syntax",
+     "type": "COMBO",
+     "widget": {
+      "name": "syntax"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "tags",
+     "name": "tags",
+     "type": "STRING",
+     "links": [
+      1
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "BooruLabAssociatedTags"
+   },
+   "widgets_values": [
+    "e621",
+    false,
+    "refresh",
+    "rating:general forest",
+    20,
+    "comfyui"
+   ]
+  },
+  {
+   "id": 2,
+   "type": "PreviewAny",
+   "pos": [
+    440,
+    80
+   ],
+   "size": [
+    210,
+    122
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "source",
+     "name": "source",
+     "type": "*",
+     "link": 1
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "STRING",
+     "name": "STRING",
+     "type": "STRING",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PreviewAny"
+   },
+   "widgets_values": []
+  },
+  {
+   "id": 3,
+   "type": "BooruLabSiteSearch",
+   "pos": [
+    40,
+    360
+   ],
+   "size": [
+    400,
+    228
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "site",
+     "name": "site",
+     "type": "COMBO",
+     "widget": {
+      "name": "site"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "search",
+     "name": "search",
+     "type": "STRING",
+     "widget": {
+      "name": "search"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "count",
+     "name": "count",
+     "type": "INT",
+     "widget": {
+      "name": "count"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "order",
+     "name": "order",
+     "type": "COMBO",
+     "widget": {
+      "name": "order"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "posts",
+     "name": "posts",
+     "type": "BOORULAB_POSTS",
+     "links": [
+      2
+     ]
+    },
+    {
+     "localized_name": "count",
+     "name": "count",
+     "type": "INT",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "BooruLabSiteSearch"
+   },
+   "widgets_values": [
+    "e621",
+    false,
+    "refresh",
+    "rating:general forest",
+    6,
+    "newest"
+   ]
+  },
+  {
+   "id": 4,
+   "type": "BooruLabLoadImages",
+   "pos": [
+    440,
+    360
+   ],
+   "size": [
+    270,
+    118
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "posts",
+     "name": "posts",
+     "type": "BOORULAB_POSTS",
+     "link": 2
+    },
+    {
+     "localized_name": "file",
+     "name": "file",
+     "type": "COMBO",
+     "widget": {
+      "name": "file"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "shape": 6,
+     "type": "IMAGE",
+     "links": [
+      3
+     ]
+    },
+    {
+     "localized_name": "masks",
+     "name": "masks",
+     "shape": 6,
+     "type": "MASK",
+     "links": null
+    },
+    {
+     "localized_name": "posts",
+     "name": "posts",
+     "type": "BOORULAB_POSTS",
+     "links": null
+    },
+    {
+     "localized_name": "count",
+     "name": "count",
+     "type": "INT",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "BooruLabLoadImages"
+   },
+   "widgets_values": [
+    "thumbnail"
+   ]
+  },
+  {
+   "id": 5,
+   "type": "PreviewImage",
+   "pos": [
+    840,
+    360
+   ],
+   "size": [
+    140,
+    26
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 3
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PreviewImage"
+   }
+  },
+  {
+   "id": 6,
+   "type": "MarkdownNote",
+   "pos": [
+    40,
+    660
+   ],
+   "size": [
+    400,
+    280
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {},
+   "widgets_values": [
+    "## Inspiration\n\n**Shows:** above, the tags that typically go with a search, ready for a prompt; below, the newest posts from the site itself.\n\n**Set first:** the database above and the site below, and both searches.\n\n**Makes:** a line of tags and six small pictures, shown in the previews. Nothing is saved.\n\n**Needs:** BooruLab; a database built for the tags above only. The posts below come through the site's API."
+   ],
+   "color": "#432",
+   "bgcolor": "#653"
+  }
+ ],
+ "links": [
+  [
+   1,
+   1,
+   0,
+   2,
+   0,
+   "STRING"
+  ],
+  [
+   2,
+   3,
+   0,
+   4,
+   0,
+   "BOORULAB_POSTS"
+  ],
+  [
+   3,
+   4,
+   0,
+   5,
+   0,
+   "IMAGE"
+  ]
+ ],
+ "groups": [],
+ "config": {},
+ "extra": {
+  "ds": {
+   "scale": 1,
+   "offset": [
+    0,
+    0
+   ]
+  }
+ },
+ "version": 0.4
+}

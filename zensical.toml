@@ -1,0 +1,152 @@
+# BooruLab's documentation site, built from docs/ with Zensical:
+#   pip install ".[docs]"
+#   zensical build --strict      (the site lands in site/, which git ignores)
+#   zensical serve               (a preview at http://127.0.0.1:8000)
+# tests/test_docs_site.py checks the pages, their links and the feature catalogue's
+# coverage without Zensical; the build adds what only a build can show.
+
+[project]
+site_name = "BooruLab"
+site_description = "Search a booru's whole catalogue, see what you'll get, and save it your way."
+site_url = "https://bi-toru-to.github.io/boorulab/"
+repo_url = "https://github.com/bi-toru-to/boorulab"
+repo_name = "bi-toru-to/boorulab"
+docs_dir = "docs"
+site_dir = "site"
+copyright = "BooruLab is Apache-2.0 licensed."
+extra_css = ["stylesheets/extra.css"]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Get started" = [
+    "get-started/install.md",
+    "get-started/quick-start.md",
+  ] },
+  { "Features" = [
+    "features/index.md",
+    "features/search.md",
+    "features/sites.md",
+    "features/see-before-saving.md",
+    "features/save.md",
+    "features/keep-current.md",
+    "features/app.md",
+    "features/command-line.md",
+    "features/library.md",
+    "features/comfyui.md",
+    "features/language-models.md",
+    "features/languages.md",
+    "features/extensions.md",
+    "features/not-included.md",
+  ] },
+  { "Sites" = [
+    "sites/index.md",
+    "sites/danbooru.md",
+    "sites/safebooru.md",
+    "sites/e621.md",
+    "sites/gelbooru.md",
+    "sites/build-a-database.md",
+    "sites/add-a-site.md",
+    "sites/database-files.md",
+  ] },
+  { "How to" = [
+    "how-to/search-several-sites.md",
+  ] },
+  { "Python library" = [
+    "python/index.md",
+    "python/first-script.md",
+    "python/queries.md",
+    "python/selections.md",
+    "python/saving.md",
+    "python/collections.md",
+    "python/sites-and-data.md",
+    "python/progress-errors.md",
+  ] },
+  { "Reference" = [
+    "reference/cli.md",
+    "reference/query-syntax.md",
+    "reference/settings.md",
+    "reference/site-profiles.md",
+    "reference/site-modules.md",
+    { "Python library" = [
+      "reference/python/index.md",
+      "reference/python/workspace.md",
+      "reference/python/queries.md",
+      "reference/python/saving.md",
+      "reference/python/prompts.md",
+      "reference/python/collections.md",
+      "reference/python/sites.md",
+      "reference/python/databases.md",
+      "reference/python/filters.md",
+      "reference/python/progress.md",
+      "reference/python/errors.md",
+      "reference/python/more.md",
+    ] },
+    "reference/environment.md",
+    "reference/words.md",
+  ] },
+  { "Background" = [
+    "decisions.md",
+    "measured.md",
+  ] },
+  { "Contributing" = [
+    "extending.md",
+    "translating.md",
+  ] },
+  { "Help" = "help.md" },
+]
+
+[project.extra]
+# Shown on every page, in the same place, by docs-theme/partials/source-file.html.
+report_url = "https://github.com/bi-toru-to/boorulab/issues/new"
+
+[project.theme]
+custom_dir = "docs-theme"
+language = "en"
+features = [
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+# README.md is the one home of Install and Quick start; the site's pages include its
+# marked sections, so the two never drift apart.
+pymdownx.snippets.base_path = ["."]
+pymdownx.snippets.check_paths = true
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true
+pymdownx.tabbed.combine_header_slug = true

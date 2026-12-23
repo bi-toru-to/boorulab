@@ -1,0 +1,286 @@
+{
+ "id": "00000000-0000-0000-0000-000000000000",
+ "revision": 0,
+ "last_node_id": 4,
+ "last_link_id": 2,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "BooruLabPosts",
+   "pos": [
+    40,
+    80
+   ],
+   "size": [
+    400,
+    252
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "database",
+     "name": "database",
+     "type": "COMBO",
+     "widget": {
+      "name": "database"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "search",
+     "name": "search",
+     "type": "STRING",
+     "widget": {
+      "name": "search"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "count",
+     "name": "count",
+     "type": "INT",
+     "widget": {
+      "name": "count"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "skip",
+     "name": "skip",
+     "type": "INT",
+     "widget": {
+      "name": "skip"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "follow_app",
+     "name": "follow_app",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "follow_app"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "posts",
+     "name": "posts",
+     "type": "BOORULAB_POSTS",
+     "links": [
+      1
+     ]
+    },
+    {
+     "localized_name": "matching",
+     "name": "matching",
+     "type": "INT",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "BooruLabPosts"
+   },
+   "widgets_values": [
+    "e621",
+    false,
+    "refresh",
+    "rating:general forest order:score",
+    4,
+    0,
+    false
+   ]
+  },
+  {
+   "id": 2,
+   "type": "BooruLabTagsToPrompt",
+   "pos": [
+    440,
+    80
+   ],
+   "size": [
+    297.751953125,
+    178
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "posts",
+     "name": "posts",
+     "type": "BOORULAB_POSTS",
+     "link": 1
+    },
+    {
+     "localized_name": "syntax",
+     "name": "syntax",
+     "type": "COMBO",
+     "widget": {
+      "name": "syntax"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "topical_only",
+     "name": "topical_only",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "topical_only"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "underscores_to_spaces",
+     "name": "underscores_to_spaces",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "underscores_to_spaces"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "leave_out",
+     "name": "leave_out",
+     "type": "STRING",
+     "widget": {
+      "name": "leave_out"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "before_artist",
+     "name": "before_artist",
+     "type": "STRING",
+     "widget": {
+      "name": "before_artist"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "rating",
+     "name": "rating",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "rating"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "prompts",
+     "name": "prompts",
+     "shape": 6,
+     "type": "STRING",
+     "links": [
+      2
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "BooruLabTagsToPrompt"
+   },
+   "widgets_values": [
+    "comfyui",
+    true,
+    true,
+    "",
+    "by ",
+    false
+   ]
+  },
+  {
+   "id": 3,
+   "type": "PreviewAny",
+   "pos": [
+    840,
+    80
+   ],
+   "size": [
+    210,
+    122
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "source",
+     "name": "source",
+     "type": "*",
+     "link": 2
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "STRING",
+     "name": "STRING",
+     "type": "STRING",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PreviewAny"
+   },
+   "widgets_values": []
+  },
+  {
+   "id": 4,
+   "type": "MarkdownNote",
+   "pos": [
+    40,
+    420
+   ],
+   "size": [
+    400,
+    280
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {},
+   "widgets_values": [
+    "## Prompts from posts\n\n**Shows:** each post's tags as a prompt, escaped for ComfyUI.\n\n**Set first:** the database in **Posts**. Change the search to whatever you like: it reads as the app's search box does.\n\n**Makes:** one prompt per post, shown in the preview. Nothing is saved. Connect **prompts** to the text of your CLIP Text Encode: the sampler then runs once per post.\n\n**Needs:** BooruLab with a database built (the app's Sources)."
+   ],
+   "color": "#432",
+   "bgcolor": "#653"
+  }
+ ],
+ "links": [
+  [
+   1,
+   1,
+   0,
+   2,
+   0,
+   "BOORULAB_POSTS"
+  ],
+  [
+   2,
+   2,
+   0,
+   3,
+   0,
+   "STRING"
+  ]
+ ],
+ "groups": [],
+ "config": {},
+ "extra": {
+  "ds": {
+   "scale": 1,
+   "offset": [
+    0,
+    0
+   ]
+  }
+ },
+ "version": 0.4
+}
