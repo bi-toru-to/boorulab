@@ -15,7 +15,7 @@ keyring==25.7.0
 markdown-it-py==4.2.0
 mdurl==0.1.2
 more-itertools==11.2.1
-multidict==7.1.0
+multidict==7.3.0
 numpy==2.5.3
 polars==2.1.0
 polars-runtime-32==2.1.0
