@@ -381,8 +381,8 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "how much memory the ingest may use: a percentage of what is currently "
             "free (default 50%%) or an absolute size such as 4GB. Bigger means fewer, "
-            "larger batches and a faster build; the batch size is re-measured after "
-            "every batch, so it shrinks rather than swapping if the budget is optimistic."
+            "larger batches and a faster build; memory is measured during every "
+            "batch, so the next one shrinks rather than swapping if the budget is optimistic."
         ),
     )
     build.add_argument(

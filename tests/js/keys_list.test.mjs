@@ -19,6 +19,8 @@ class FakeElement {
   all() { return this.childNodes.flatMap((c) => (c instanceof FakeElement ? [c, ...c.all()] : [])); }
   querySelectorAll(tag) { return this.all().filter((c) => c.tag === tag); }
 }
+// Keys are shown as this computer writes them: here, as on Windows, wherever the tests run.
+Object.defineProperty(globalThis, "navigator", { value: { platform: "Win32" }, configurable: true });
 const pressed = new Set(); // what listens for the keys asked for
 Object.assign(globalThis, {
   Node: FakeElement,

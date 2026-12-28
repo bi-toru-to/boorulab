@@ -10,7 +10,7 @@
 // items read); the ContextMenu key and Shift+F10 open it from the keyboard too.
 
 import { h, clear } from "./dom.js";
-import { eventKey } from "./keymap.js";
+import { eventKey, onMac, showKey } from "./keymap.js";
 import { t } from "./i18n.js";
 
 let openMenu = null;
@@ -73,7 +73,7 @@ function showMenu(entries, { x, y, anchor, focusFirst = false }) {
     },
     h("span.menu-check", { "aria-hidden": "true" }, entry.checked ? "✓" : ""),
     h("span.menu-label", entry.label),
-    h("span.menu-shortcut", entry.shortcut || (entry.items ? "›" : "")));
+    h("span.menu-shortcut", showKey(entry.shortcut) || (entry.items ? "›" : "")));
     if (entry.items) {
       const openSub = () => {
         closeSub();
@@ -85,7 +85,7 @@ function showMenu(entries, { x, y, anchor, focusFirst = false }) {
             disabled: item.enabled === false, "data-tip": item.help,
             onclick: () => { closeMenu(); item.run(); } },
           h("span.menu-check", item.checked ? "•" : ""), h("span.menu-label", item.label),
-          h("span.menu-shortcut", item.shortcut || "")));
+          h("span.menu-shortcut", showKey(item.shortcut))));
         }
         if (!sub.childElementCount) sub.append(h("div.menu-empty", t("Nothing here yet")));
         box.append(sub);
@@ -239,9 +239,10 @@ export function installShortcuts(app) {
     const id = app.keymap().byKey.get(key)?.command;
     const command = id && app.command(id);
     if (!command?.run) return;
-    // Plain keys and edit keys belong to a text field while one is focused.
-    const plain = !event.ctrlKey && !event.altKey && !event.metaKey;
-    if (isTyping(event.target) && (plain || /^Ctrl\+[ZYACVX]$/.test(key))) return;
+    // Plain keys and edit keys belong to a text field while one is focused. On a Mac,
+    // Option's do too: it types characters ("|" is Option+7 on a German keyboard).
+    const plain = !event.ctrlKey && !event.metaKey && (!event.altKey || onMac());
+    if (isTyping(event.target) && (plain || /^Ctrl\+([ZYACVX]|Shift\+Z)$/.test(key))) return;
     if (dialog) {
       const over = command.overDialog?.(app);
       if (over) { event.preventDefault(); over(); }

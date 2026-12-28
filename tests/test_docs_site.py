@@ -325,6 +325,17 @@ def test_each_page_beside_the_code_says_what_it_was_checked_against():
     assert stale == [], f"these don't end with {expected!r}"
 
 
+def test_no_page_names_the_day_it_was_checked_or_measured():
+    """The version says what a page holds for; a day only makes it look old. The date of an
+    export that was measured is another matter: it names the file."""
+    said = re.compile(r"\b(?:checked|measured|tested)\s+on\s+\d{4}-\d\d-\d\d", re.I)
+    read = [ROOT / "README.md", *pages(), *_set_version().beside()]
+    dated = [
+        p.relative_to(ROOT).as_posix() for p in read if said.search(p.read_text(encoding="utf-8"))
+    ]
+    assert dated == []
+
+
 def test_the_steps_name_the_exports_e621s_page_says_are_needed():
     """The README's and build-a-database's steps for files downloaded by hand each name the
     exports to get, a copy of e621's page's table (a step can't send the reader away for

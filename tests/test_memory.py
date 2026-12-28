@@ -114,6 +114,28 @@ def test_system_memory_is_plausible():
     assert 0 < avail <= total
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS's own measure")
+def test_macos_memory_is_the_footprint_which_counts_compressed_pages():
+    """The resident size leaves out what macOS compressed, so a build holding 8.2 GB said it
+    held 4.7. The system's own count of a process, from another call, is the same number."""
+    import os
+
+    class Usage(ctypes.Structure):  # struct rusage_info_v0
+        _fields_ = [
+            ("uuid", ctypes.c_uint8 * 16),
+            *((f"before{i}", ctypes.c_uint64) for i in range(7)),
+            ("phys_footprint", ctypes.c_uint64),
+            *((f"after{i}", ctypes.c_uint64) for i in range(2)),
+        ]
+
+    usage = Usage()
+    held = bytearray(os.urandom(1 << 20)) * 200
+    ours = process_rss()
+    libproc = ctypes.CDLL("/usr/lib/libproc.dylib")
+    assert libproc.proc_pid_rusage(os.getpid(), 0, ctypes.byref(usage)) == 0
+    assert ours > len(held) and abs(ours - usage.phys_footprint) < 20_000_000
+
+
 def test_process_rss_is_reported():
     """Adaptive sizing is useless if the platform will not report a footprint."""
     assert process_rss() > 0
@@ -305,6 +327,83 @@ def test_batch_growth_is_measured_above_the_baseline():
     rows, note = sizer.observe()
     assert rows == 50_000
     assert "shrank" in note
+
+
+def test_a_batch_is_judged_by_its_peak_not_by_what_is_left_after_it(monkeypatch):
+    """By the end of a batch its rows are freed. Judged by what was held then, batches of
+    e621's export grew to two million rows, whatever the budget."""
+    from boorulab import memory
+
+    held = [BASE]
+    monkeypatch.setattr(memory, "process_rss", lambda: held[0])
+    sizer = AdaptiveBatch(BUDGET, start_rows=100_000)
+    held[0] = BASE + int(HEADROOM * 0.9)
+    sizer.sample()
+    held[0] = BASE + int(HEADROOM * 0.5)  # a later, smaller moment of the same batch
+    sizer.sample()
+    held[0] = BASE
+    rows, note = sizer.observe()
+    assert rows == 50_000 and "shrank" in note
+    assert sizer.peak == BASE + int(HEADROOM * 0.9)
+    # The next batch starts afresh: the last one's peak is not held against it.
+    held[0] = BASE + int(HEADROOM * 0.6)
+    assert sizer.observe() == (50_000, None)
+
+
+def test_reading_a_csv_measures_while_the_rows_are_held(tmp_path, monkeypatch):
+    from boorulab import csv_stream
+
+    path = tmp_path / "posts.csv"
+    path.write_text("id,name\n" + "".join(f"{i},n{i}\n" for i in range(5)), encoding="utf-8")
+    rows_held: list[int] = []
+    at_sample: list[int] = []
+    build = csv_stream._text_frame
+    batches = []
+
+    def text_frame(batch, names):
+        batches.append(batch)
+        return build(batch, names)
+
+    class Sizer:
+        def sample(self):
+            at_sample.append(len(batches[-1]))
+
+        def observe(self):
+            return 2, None
+
+    monkeypatch.setattr(csv_stream, "_text_frame", text_frame)
+    ids = []
+    for frame in csv_stream.iter_csv_batches(path, ["id", "name"], batch_rows=2, sizer=Sizer()):
+        rows_held.append(len(batches[-1]))
+        ids += frame["id"].to_list()
+    assert ids == ["0", "1", "2", "3", "4"]
+    assert at_sample == [2, 2, 1] and rows_held == [0, 0, 0]
+
+
+def test_the_build_measures_a_batch_again_once_its_tags_are_read(tmp_path, monkeypatch):
+    """Reading the tags can take more than the rows did: each is measured, and before the
+    batch is written and freed."""
+    from boorulab.db import build_database, posts
+
+    from . import fixtures
+
+    fixtures.write_all(tmp_path / "samples")
+    order: list[str] = []
+    sample, transform = AdaptiveBatch.sample, posts._transform_batch
+
+    def noted(name, call):
+        def run(*args, **kwargs):
+            result = call(*args, **kwargs)
+            order.append(name)
+            return result
+
+        return run
+
+    monkeypatch.setattr(AdaptiveBatch, "sample", noted("sample", sample))
+    monkeypatch.setattr(posts, "_transform_batch", noted("tags", transform))
+    monkeypatch.setattr(posts._Parts, "write", noted("write", posts._Parts.write))
+    build_database(tmp_path)
+    assert order == ["sample", "tags", "sample", "write"]
 
 
 def test_controller_settles_instead_of_oscillating():

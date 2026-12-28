@@ -4,10 +4,11 @@
 // saving options -- names, tag files, images, the record, reports -- open in the Save
 // dialog's own sections.
 
-import { h, num, bytes, fill } from "./core/dom.js";
+import { h, num, fill } from "./core/dom.js";
 import { openDialog } from "./core/dialog.js";
 import { loadingBar, setLoading } from "./workbench/panels.js";
 import { databasePicker } from "./workbench/sites.js";
+import { planLede, sizeCell, sizeNote } from "./workbench/plan_size.js";
 import { saveSections } from "./workbench/save.js";
 import { samePath } from "./sources.js";
 
@@ -108,13 +109,13 @@ export function collectionsScreen(container, app) {
           row.querySelector(".batch-posts").textContent = b ? num(b.posts) : "–";
           row.querySelector(".batch-posts").dataset.tip = b?.shared
             ? t("{n} more are left out: an earlier batch saves them into the same folder.", { n: num(b.shared) }) : "";
-          row.querySelector(".batch-bytes").textContent = b ? bytes(b.bytes) : "–";
+          row.querySelector(".batch-bytes").textContent = b ? sizeCell(b) : "–";
           // The collection's folder is said in full above: a batch's is said within it.
           const dest = row.querySelector(".batch-dest");
           dest.textContent = b ? within(b.dest) : "";
           dest.dataset.tip = [b?.dest, folderTip].filter(Boolean).join("\n");
         });
-        fill(planBox, h("p.plan-lede", tn("{n} post, up to {size}.", "{n} posts, up to {size}.", p.posts, { size: bytes(p.bytes) })),
+        fill(planBox, h("p.plan-lede", planLede(p)), sizeNote(p),
           h("ul.plain.steps", p.stages.map((s) => h("li", h("strong", s.label || s.name.replace(/_/g, " ")), ": ", s.summary))),
           p.diagnostics.map((d) => h(d.severity === "error" ? "p.error" : "p.warn", d.message)));
         runButton.disabled = p.posts === 0;

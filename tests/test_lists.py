@@ -8,6 +8,7 @@ keyed on the file's last change.
 from __future__ import annotations
 
 import os
+import sys
 import time
 
 import pytest
@@ -154,7 +155,7 @@ def test_the_file_dialog_answers_a_path_or_none(monkeypatch):
     answers[:] = [(0, "")]
     assert pick.pick_file() is None  # cancelled
     # No tkinter, no other tool: the page is told to type the path.
-    monkeypatch.setattr(pick, "_fallbacks", lambda title, kind="file": [])
+    monkeypatch.setattr(pick, "_dialogs", lambda title, kind: [[sys.executable, title, kind]])
     answers[:] = [(1, "")]
     with pytest.raises(ConfigError, match="type the file's whole path"):
         pick.pick_file()
@@ -165,6 +166,90 @@ def test_the_file_dialog_answers_a_path_or_none(monkeypatch):
             pick.pick_file()
     finally:
         pick._ONE.release()
+
+
+def test_macos_asks_with_its_own_dialog_first(monkeypatch):
+    """tkinter's opens in another Space while the browser fills the screen: out of sight,
+    with its request waiting. It is still there for where AppleScript can't show one."""
+    import subprocess
+
+    from boorulab.service import pick
+
+    ran, answers = [], []
+
+    def run(command, env=None):
+        ran.append(command[0])
+        code, out = answers.pop(0)
+        return subprocess.CompletedProcess(command, code, out.encode("utf-8"), b"")
+
+    monkeypatch.setattr(pick, "_run", run)
+    monkeypatch.setattr(pick.sys, "platform", "darwin")
+    title = 'Folder" & (do shell script "id") & "'
+    script = pick._dialogs(title, "folder")[0]
+    assert script[-1] == title and not any(title in part for part in script[:-1])
+
+    answers[:] = [(0, "/Users/me/森 pics/\n")]
+    assert pick.pick_folder() == os.path.normpath("/Users/me/森 pics")
+    answers[:] = [(0, "\n")]
+    assert pick.pick_folder() is None  # cancelled: tkinter's isn't shown after it
+    assert ran == ["osascript", "osascript"]
+    answers[:] = [(1, ""), (0, "/Users/me/ids.txt")]
+    assert pick.pick_file() == os.path.normpath("/Users/me/ids.txt")
+    assert ran[2:] == ["osascript", sys.executable]
+
+
+@pytest.mark.parametrize("kind", ["folder", "file"])
+def test_macos_dialogs_script_answers_a_cancel_with_nothing(kind):
+    """AppleScript ends a cancelled dialog in error -128. Let through, it would read as a
+    dialog that could not open, and tkinter's would open after the person's Cancel."""
+    from boorulab.service import pick
+
+    lines = pick._applescript("Choose", kind)[2:-1:2]
+    asks = lines.index(f"return POSIX path of (choose {kind} with prompt (item 1 of argv))")
+    assert lines[asks - 1 :] == ["try", lines[asks], "on error number -128", 'return ""'] + [
+        "end try",
+        "end run",
+    ]
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="AppleScript is macOS's own")
+@pytest.mark.parametrize("kind", ["folder", "file"])
+def test_macos_runs_the_dialogs_script(kind, tmp_path):
+    """macOS's own word on the script: it can be read, and with something else done where it
+    asks, the title comes in whole, Cancel's error ends it with nothing said, and any other
+    is an error."""
+    import subprocess
+
+    from boorulab.service import pick
+
+    title = 'Choose "one" & 森'
+    command = pick._applescript(title, kind)
+    compiled = ["osacompile", "-o", str(tmp_path / "dialog.scpt"), *command[1:-1]]
+    assert subprocess.run(compiled, capture_output=True).returncode == 0  # noqa: S603
+
+    def end(instead):
+        line = f"return POSIX path of (choose {kind} with prompt (item 1 of argv))"
+        assert line in command
+        script = [instead if part == line else part for part in command]
+        done = subprocess.run(script, capture_output=True, encoding="utf-8")  # noqa: S603
+        return done.returncode, done.stdout.strip()
+
+    assert end("return item 1 of argv") == (0, title)
+    assert end("error number -128") == (0, "")
+    assert end("error number -1712") == (1, "")
+
+
+def test_a_cancelled_desktop_dialog_is_not_a_missing_one(monkeypatch):
+    """zenity and kdialog end in an error when the person cancels."""
+    import subprocess
+
+    from boorulab.service import pick
+
+    monkeypatch.setattr(pick, "_dialogs", lambda title, kind: [["zenity"], ["kdialog"]])
+    monkeypatch.setattr(
+        pick, "_run", lambda command, env=None: subprocess.CompletedProcess(command, 1, b"", b"")
+    )
+    assert pick.pick_folder() is None
 
 
 def test_a_dialog_left_unanswered_is_not_taken_for_a_cancel(monkeypatch):
@@ -190,11 +275,17 @@ def _unanswered_dialog(monkeypatch):
 
     from boorulab.service import pick
 
+    late = "import sys, time; time.sleep(60); sys.stdout.write('C:/late')"
     monkeypatch.setattr(
-        pick, "_TK", "import sys, time; time.sleep(60); sys.stdout.write('C:/late')"
+        pick,
+        "_dialogs",
+        lambda title, kind: [[sys.executable, "-c", late], [sys.executable, "-c", "another"]],
     )
     tried = []
-    monkeypatch.setattr(pick, "_fallbacks", lambda title, kind="file": tried.append(kind) or [])
+    run = pick._run
+    monkeypatch.setattr(
+        pick, "_run", lambda command, env=None: tried.append(1) or run(command, env)
+    )
     answer: dict = {}
     thread = threading.Thread(target=lambda: answer.update(path=pick.pick_folder()))
     thread.start()
@@ -218,7 +309,7 @@ def test_a_dialog_out_of_sight_can_be_closed_from_the_page(monkeypatch):
     assert pick.close_dialog() is True
     thread.join(10)
     assert not thread.is_alive() and time.monotonic() - started < 5
-    assert answer == {"path": None} and tried == []
+    assert answer == {"path": None} and len(tried) == 1
     assert pick.close_dialog() is False  # nothing is open now
     assert pick._ONE.acquire(blocking=False)  # and the next dialog may open
     pick._ONE.release()

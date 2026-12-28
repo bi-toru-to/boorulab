@@ -890,6 +890,7 @@ def plan_profile(
                 known.sum().alias("obtained"),
                 shared.sum().alias("shared"),
                 pl.col("file_size").cast(pl.Int64).filter(~known & ~shared).sum().alias("bytes"),
+                (pl.col("file_size").is_null() & ~known & ~shared).sum().alias("unsized"),
             )
             .collect()
             .row(0, named=True)
@@ -906,6 +907,7 @@ def plan_profile(
                 bytes=int(row["bytes"] or 0),
                 already_obtained=obtained,
                 shared=overlap,
+                unsized=int(row["unsized"] or 0),
             )
         )
     stages = [
@@ -948,7 +950,8 @@ def _plan_several(
         ledgers = {db: several.ledger_of(ws, profile) for db, ws in catalog.workspaces.items()}
         rows, obtained = several.still_to_save(assignment, several.folder_holds(ledgers, dest))
     counted = dict(rows.group_by("db", maintain_order=True).len().iter_rows())
-    size = int(rows["file_size"].sum() or 0) if "file_size" in rows.columns else 0
+    sized = "file_size" in rows.columns
+    size = int(rows["file_size"].sum() or 0) if sized else 0
     plan = BatchPlan(
         name=name,
         dest=dest,
@@ -957,6 +960,7 @@ def _plan_several(
         bytes=size,
         already_obtained=obtained,
         sites={db: int(counted.get(db, 0)) for db in catalog.workspaces},
+        unsized=rows["file_size"].null_count() if sized else rows.height,
     )
     return plan, assignment.notes
 
@@ -984,12 +988,16 @@ def _refuse_without_space(
         needed, free, folders = (item.detail[k] for k in ("needed", "free", "folders"))
         present = sum(sum(file_sizes(f).values()) for f in dict.fromkeys(folders))
         if needed - present > free:
+            words = {"needed": size_text(needed), "free": size_text(free), "folders": folders[0]}
             raise NotEnoughSpaceError(
                 msg(
+                    "not enough space for this run: its files with a known size need up to {needed}, and {free} is free on the disk of {folders}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)",
+                    **words,
+                )
+                if item.detail["unsized"]
+                else msg(
                     "not enough space for this run: its files need up to {needed}, and {free} is free on the disk of {folders}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)",
-                    needed=size_text(needed),
-                    free=size_text(free),
-                    folders=folders[0],
+                    **words,
                 ),
                 needed=needed,
                 free=free,

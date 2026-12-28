@@ -659,8 +659,9 @@
  "Height in pixels.": "高度（像素）。",
  "Help": "帮助",
  "Help mode": "帮助模式",
- "Help mode: click anything to read what it does, instead of doing it (Shift+F1).": "帮助模式：点击任何内容可查看它的作用，而不会执行 (Shift+F1)。",
+ "Help mode: click anything to read what it does, instead of doing it ({key}).": "帮助模式：点击任何内容可查看它的作用，而不会执行 ({key})。",
  "Help mode: click anything to read what it does. Escape leaves.": "帮助模式：点击任何内容可查看它的作用。按 Escape 退出。",
+ "Hide BooruLab in ComfyUI": "在 ComfyUI 中隐藏 BooruLab",
  "Hide this panel": "隐藏此面板",
  "High contrast": "高对比度",
  "Highest id": "ID 最大",
@@ -1181,7 +1182,7 @@
  "Resume": "继续",
  "Retries": "重试次数",
  "Right panels": "右侧面板",
- "Right-click a picked post to act on all of them. Save… can save only these. Ctrl-click adds or removes one, and Shift-click picks a run.": "右键点击已选取的帖子可对它们全部进行操作。“保存…”可以只保存它们。Ctrl+点击添加或移除一个；Shift+点击选取一段。",
+ "Right-click a picked post to act on all of them. Save… can save only these. {ctrl}-click adds or removes one, and Shift-click picks a run.": "右键点击已选取的帖子可对它们全部进行操作。“保存…”可以只保存它们。{ctrl}+点击添加或移除一个；Shift+点击选取一段。",
  "Right-click to choose another folder: another batch's, to share it.": "右键点击可选择其他文件夹：选另一个批次的文件夹即可共用。",
  "Root of the static file host, without a trailing slash. None uses the site's own (e.g. e621's, https://static1.e621.net/data).": "静态文件主机的根地址，末尾不带斜杠。None 使用站点自己的（例如 e621 的 https://static1.e621.net/data）。",
  "Rows": "行数",
@@ -1446,6 +1447,7 @@
  "The files as fetched": "获取到的原样文件",
  "The files it saved stay where they are. You can undo this straight after.": "它保存的文件留在原处。之后可以立即撤销。",
  "The files need up to {needed}, and {free} is free on the disk of {dest}: a run stops before fetching anything, unless files already in its folder make up the difference.": "这些文件最多需要 {needed}，而 {dest} 所在磁盘剩余 {free}：除非文件夹中已有的文件能补上差额，否则运行会在获取任何内容之前停止。",
+ "The files with a known size need up to {needed}, and {free} is free on the disk of {dest}: a run stops before fetching anything, unless files already in its folder make up the difference.": "这些大小已知的文件最多需要 {needed}，而 {dest} 所在磁盘剩余 {free}：除非文件夹中已有的文件能补上差额，否则运行会在获取任何内容之前停止。",
  "The first posts, as they would be saved": "最前面的帖子，按将要保存的样子",
  "The first site in your order": "顺序中的第一个站点",
  "The folder keeps a record of what was saved into it. With this on, those posts are left out.": "文件夹会记录保存到其中的内容；排除这些帖子。",
@@ -1496,6 +1498,10 @@
  "The separator between tags in the file: join(\", \"). A pipeline has one, so adding another with then replaces it.": "文件中标签之间的分隔符：join(\", \")。一条管线只有一个；用 then 再加一个会将其替换。",
  "The setting was not saved: {error}": "设置未保存：{error}",
  "The site has no tag of that name.": "站点没有这个名称的标签。",
+ "The site doesn't give file sizes, so BooruLab can't check first that these fit on your disk.": "该站点不提供文件大小，因此 BooruLab 无法事先检查磁盘能否容纳它们。",
+ "The site gives no size for {n} of them, so BooruLab can't check first that they all fit on your disk.": {
+  "other": "其中 {n} 个，站点未提供大小，因此 BooruLab 无法事先检查磁盘能否容纳全部文件。"
+ },
  "The site the post is from, such as e621. This is the site's own name, not the name you gave its database. A save from several sites into one folder can keep them apart with it, e.g. {site}/{id}.": "帖子来自的站点，例如 e621：是站点自己的名字，不是你给它的数据库起的名字。从多个站点保存到同一个文件夹时，可以用它把它们分开：{site}/{id}。",
  "The site's own order ({order})": "站点自己的顺序（{order}）",
  "The site's own search syntax.": "站点自己的搜索语法。",
@@ -1941,7 +1947,9 @@
  "not a tag op: {item!r}": "不是标签运算：{item!r}",
  "not enough free space for {what}: need about {needed:.1f} GB, {available:.1f} GB available at {path}": "{what} 的可用空间不足：需要约 {needed:.1f} GB，{path} 处可用 {available:.1f} GB",
  "not enough space for this run: its files need up to {needed}, and {free} is free on the disk of {folders}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": "这次运行的空间不足：其文件最多需要 {needed}，而 {folders} 所在磁盘剩余 {free}；请腾出空间、选择其他文件夹，或关闭“先检查磁盘可用空间”（check_free_space）",
+ "not enough space for this run: its files with a known size need up to {needed}, and {free} is free on the disk of {folders}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": "这次运行的空间不足：其大小已知的文件最多需要 {needed}，而 {folders} 所在磁盘剩余 {free}；请腾出空间、选择其他文件夹，或关闭“先检查磁盘可用空间”（check_free_space）",
  "not enough space for this save: the files still to fetch need {needed}, and {free} is free at {dest}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": "这次保存的空间不足：尚待获取的文件需要 {needed}，而 {dest} 剩余 {free}；请腾出空间、选择其他文件夹，或关闭“先检查磁盘可用空间”（check_free_space）",
+ "not enough space for this save: those of the files still to fetch with a known size need {needed}, and {free} is free at {dest}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": "这次保存的空间不足：尚待获取的文件中大小已知的需要 {needed}，而 {dest} 剩余 {free}；请腾出空间、选择其他文件夹，或关闭“先检查磁盘可用空间”（check_free_space）",
  "not found": "未找到",
  "not found (needed)": "未找到（必需）",
  "not in pools {pools}": {
@@ -2282,8 +2290,23 @@
  "{n} posts, up to {size}, leaving out {before} saved here before.": {
   "other": "{n} 个帖子，至多 {size}，已排除此前保存到这里的 {before} 个。"
  },
+ "{n} posts, of unknown size, leaving out {before} saved here before.": {
+  "other": "{n} 个帖子，大小未知，已排除此前保存到这里的 {before} 个。"
+ },
  "{n} posts, up to {size}.": {
   "other": "{n} 个帖子，至多 {size}。"
+ },
+ "{n} posts, of unknown size.": {
+  "other": "{n} 个帖子，大小未知。"
+ },
+ "{n} posts, up to {size} for those with a known size.": {
+  "other": "{n} 个帖子，大小已知的至多 {size}。"
+ },
+ "{n} posts, up to {size} for those with a known size, leaving out {before} saved here before.": {
+  "other": "{n} 个帖子，大小已知的至多 {size}，已排除此前保存到这里的 {before} 个。"
+ },
+ "{n} posts, {size} for those with a known size.": {
+  "other": "{n} 个帖子，大小已知的共 {size}。"
  },
  "{n} posts, {size} as the site stores them.": {
   "other": "{n} 个帖子，按站点存储的大小共 {size}。"
@@ -2312,7 +2335,7 @@
  "{path} is not valid JSON: {exc}": "{path} 不是有效的 JSON：{exc}",
  "{path}:{number}: expected 'old,new', got {line!r}": "{path}:{number}: 应为 'old,new'，实际为 {line!r}",
  "{pct}% of the catalogue (the bar is logarithmic)": "占目录的 {pct}%（条形为对数刻度）",
- "{pool} ({term}). Click to search its posts, Alt-click to leave them out.": "{pool}（{term}）。点击搜索它的帖子，Alt+点击将其排除。",
+ "{pool} ({term}). Click to search its posts, {alt}-click to leave them out.": "{pool}（{term}）。点击搜索它的帖子，{alt}+点击将其排除。",
  "{problem}, and it could not be moved aside ({error}); nothing was changed": "{problem}，且无法将其移到一旁（{error}）；未做任何更改",
  "{problem}. Click to search only these. Right-click for more.": "{problem}。点击只搜索这些；右键点击进行更多操作。",
  "{profile!r} has no batch {batch!r}": "{profile!r} 没有批次 {batch!r}",
@@ -2350,7 +2373,7 @@
  "{step}: kept {kept}, removed {removed}. Quick filters run before slow ones, so the steps are in that order.": "{step}：保留 {kept} 个，移除 {removed} 个。快速的筛选先于慢速的运行，因此步骤按此顺序排列。",
  "{step}: {values}": "{step}：{values}",
  "{tags} is missing; run 'boorulab db build' first": "缺少 {tags}；请先运行 'boorulab db build'",
- "{tag}. Click to require it or Alt-click to exclude it. Right-click for more.": "{tag}。点击设为必含，Alt+点击将其排除；右键点击进行更多操作。",
+ "{tag}. Click to require it or {alt}-click to exclude it. Right-click for more.": "{tag}。点击设为必含，{alt}+点击将其排除；右键点击进行更多操作。",
  "{tag}. Click to see it in full, or add it to the search with + and −.": "{tag}。点击查看完整信息；+ 和 − 将它添加到搜索。",
  "{term!r} is a tag on {n:,} posts; {meant} may be what was meant": {
   "other": "{term!r} 是 {n:,} 个帖子上的标签；想要的可能是 {meant}"

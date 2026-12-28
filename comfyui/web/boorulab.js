@@ -6,12 +6,13 @@
 // into custom-scripts' autocomplete. Everything goes through this pack's own routes
 // (/boorulab/...), which hold BooruLab's token; the page never sees it.
 //
-// What needs no page is in boorulab_look.js (the nodes' colours and summary line) and
-// boorulab_text.js (words, checked terms, jobs), where the tests reach it; how it all
-// looks is in boorulab.css.
+// What needs no page is in boorulab_look.js (the nodes' colours and summary line),
+// boorulab_text.js (words, checked terms, jobs) and boorulab_keys.js (a Mac's Option
+// key), where the tests reach it; how it all looks is in boorulab.css.
 
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import { altKey, passOptionB } from "./boorulab_keys.js";
 import { NODE_ROLES, applyLook, placeOver, showSummary } from "./boorulab_look.js";
 import { isActive, isPrompt, jobView, problemLine, promptWord, replaceWord, searchWord } from "./boorulab_text.js";
 
@@ -112,6 +113,11 @@ window.addEventListener("message", (event) => {
     toast("success", made ? `A new ${node.title} node has the search.` : `${node.title} has the search now.`);
   } else if (message.type === "saved") {
     listsStale();
+  } else if (message.type === "hide") {
+    // The keyboard comes back to this page: the same key, pressed again, is heard here.
+    shown.frame.blur();
+    window.focus();
+    app.extensionManager.command.execute("BooruLab.ToggleSidebar");
   } else if (message.type.startsWith("drag-")) {
     dragStep(message);
   }
@@ -219,15 +225,47 @@ function renderSidebar(panel) {
       shown.origin = new URL(url).origin;
       shown.frame = frame;
       holder.replaceChildren(frame);
-    }).catch((err) => {
-      const again = el("button", "boorulab-button", "Try again");
-      again.type = "button";
-      again.addEventListener("click", connect);
-      note.className = "boorulab-note is-error";
-      note.replaceChildren(el("span", "", `BooruLab could not start: ${err.message}`), again);
-    });
+    }).catch((err) => offer(note, "Try again", connect, `BooruLab could not start: ${err.message}`));
   };
   connect();
+}
+
+/** Say in the tab's note why the app isn't there (text and elements), with a button for what can be done. */
+function offer(note, label, act, ...why) {
+  const button = el("button", "boorulab-button", label);
+  button.type = "button";
+  button.addEventListener("click", act);
+  const said = el("span", "");
+  said.append(...why);
+  note.className = "boorulab-note is-error";
+  note.replaceChildren(said, button);
+}
+
+// Started with --offline, ComfyUI tells the browser to show nothing from another address in its
+// page, and BooruLab's server is one. The frame then stays empty, and only this event says so.
+document.addEventListener("securitypolicyviolation", ({ effectiveDirective, blockedURI, disposition }) => {
+  // The address may come with its path or without; "report" is a policy that only watches.
+  if (effectiveDirective !== "frame-src" || disposition === "report" || !`${blockedURI}/`.startsWith(`${shown.origin}/`)) return;
+  const note = document.createElement("div");
+  offer(note, "Open BooruLab in a browser tab", openInTab, "ComfyUI was started with ", el("code", "", "--offline"),
+    " (or ", el("code", "", "--disable-api-nodes"), ", its older name), which keeps its page from showing BooruLab inside it.");
+  layer.holder.replaceChildren(note);
+});
+
+/** The app in a browser tab of its own. The tab opens at once, since browsers block one opened
+ * after a wait, and BooruLab may have to start first: unused for a while, it stops. ComfyUI's
+ * desktop app (either kind) hands what a page opens to the browser, so there the address comes first. */
+function openInTab() {
+  const tab = window.electronAPI || window.__comfyDesktop2 ? null : window.open("", "_blank");
+  if (tab) tab.document.body.append("Starting BooruLab…");
+  else toast("info", "Opening BooruLab in your browser…");
+  request("/boorulab/connect", { origin: location.origin }).then(({ url }) => {
+    if (tab) tab.location.replace(url);
+    else window.open(url, "_blank");
+  }, (err) => {
+    tab?.close();
+    toast("error", `BooruLab could not start: ${err.message}`);
+  });
 }
 
 /** Load the app in the sidebar again from the start: for a server that was restarted. */
@@ -367,7 +405,7 @@ function suggest(input, kind) {
       row.addEventListener("pointerdown", (event) => { event.preventDefault(); accept(item); });
       return row;
     });
-    if (beside()) rows.push(el("div", "boorulab-hint", "BooruLab: Alt+↓ ↑ to choose, Alt+Enter to take"));
+    if (beside()) rows.push(el("div", "boorulab-hint", `BooruLab: ${altKey("↓")} ↑ to choose, ${altKey("Enter")} to take`));
     list.replaceChildren(...rows);
     rows[active]?.scrollIntoView?.({ block: "nearest" });
     // Beside another extension's list, above the box: that one shows below it.
@@ -577,6 +615,9 @@ const saveSetting = (key) => (value, previous) => {
   request("/boorulab/settings", { [key]: value }).catch((err) => toast("error", err.message));
 };
 
+// Before ComfyUI's own listener, which looks for the Alt+B of `keybindings` below.
+window.addEventListener("keydown", passOptionB, true);
+
 app.registerExtension({
   name: "BooruLab",
   settings: [
@@ -596,7 +637,7 @@ app.registerExtension({
       type: "combo", defaultValue: "off", options: [
         { value: "off", text: "Off" },
         { value: "alone", text: "Only where nothing else suggests" },
-        { value: "alongside", text: "Alongside other suggestions (Alt+↓ ↑, Alt+Enter)" }],
+        { value: "alongside", text: `Alongside other suggestions (${altKey("↓")} ↑, ${altKey("Enter")})` }],
       tooltip: "BooruLab's own nodes always suggest tags in their search. Elsewhere: off, or where no other extension " +
         "shows a list beside the box, or alongside one -- then BooruLab's shows above the box and answers Alt keys only." },
     { id: "BooruLab.PromptBoxes", name: "Which text boxes", category: ["BooruLab", "Tags", "Boxes"],
@@ -645,7 +686,7 @@ app.registerExtension({
   setup() {
     app.extensionManager.registerSidebarTab({
       id: "boorulab", icon: "pi pi-images", title: "BooruLab", label: "BooruLab",
-      tooltip: "BooruLab: search, then Use in workflow or drag a post onto the canvas (Alt+B)",
+      tooltip: `BooruLab: search, then Use in workflow or drag a post onto the canvas (${altKey("B")})`,
       type: "custom", render: renderSidebar,
     });
   },

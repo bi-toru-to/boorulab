@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 from ._registry import plain_annotation
 from .registry import POST, REGISTRY, cli_flag
 from .cli_logs import report_error
-from .units import MB
+from .units import megabytes
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from .db.tags import TagVocab
@@ -105,7 +105,7 @@ def _render_preview(frame: pl.DataFrame, vocab: TagVocab, limit_tags: int = 6) -
     for row in frame.iter_rows(named=True):
         tags = [vocab.name_of(i) for i in row["tags"][:limit_tags]]
         more = "" if len(row["tags"]) <= limit_tags else f" (+{len(row['tags']) - limit_tags})"
-        size = f"{(row['file_size'] or 0) / MB:.1f} MB"
+        size = "?" if row["file_size"] is None else megabytes(row["file_size"])
         lines.append(
             f"{row['id']:>9}  {row['score']:>6}  {str(row['rating']):<6}  "
             f"{str(row['media_type']):<9}  {size:>9}  {' '.join(tags)}{more}"

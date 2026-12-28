@@ -53,8 +53,9 @@ def iter_csv_batches(
     header map renames each column to its canonical name as it is read.
 
     Pass a :class:`~boorulab.memory.AdaptiveBatch` as ``sizer`` to let the batch size
-    follow a memory budget: it is re-measured after every batch, so a machine with room
-    converges on larger batches and a constrained one shrinks instead of swapping.
+    follow a memory budget: memory is measured during every batch, so a machine with room
+    converges on larger batches and a constrained one shrinks instead of swapping. A
+    caller whose own work on a batch takes more memory calls its ``sample()`` there.
     """
     import csv
 
@@ -83,17 +84,28 @@ def iter_csv_batches(
             if len(batch) < batch_rows:
                 continue
             cancel.check()
-            yield _text_frame(batch, names)
-            batch = []
-            append = batch.append
+            yield _frame_and_clear(batch, names, sizer)
             if on_progress is not None:
                 on_progress(consumed[0], total)
             if sizer is not None:
                 batch_rows = _resized_batch(sizer, on_resize)
         if batch:
-            yield _text_frame(batch, names)
+            yield _frame_and_clear(batch, names, sizer)
         if on_progress is not None:
             on_progress(total, total)
+
+
+def _frame_and_clear(
+    batch: list[tuple[str, ...]], names: list[str], sizer: AdaptiveBatch | None
+) -> pl.DataFrame:
+    """The rows as a DataFrame, and the list emptied, so the caller works on the frame
+    without the rows it came from. The two are held together only here: ``sizer``
+    measures it."""
+    frame = _text_frame(batch, names)
+    if sizer is not None:
+        sizer.sample()
+    batch.clear()
+    return frame
 
 
 def _counted(handle: Iterable[str], consumed: list[int]) -> Iterator[str]:

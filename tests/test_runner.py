@@ -347,6 +347,62 @@ def test_a_dry_run_counts_what_a_run_fetches_and_writes_nothing(ws, live, tmp_pa
     assert [b.selected for b in report.batches] == [b.posts for b in plan.batches]
 
 
+def test_a_plan_says_which_sizes_it_does_not_know(live, tmp_path):
+    """Some sites give no file sizes. A plan of their posts said "0.0 MB at most"."""
+    from boorulab.db import build_database
+
+    def plan(name, only=None):
+        paths = fixtures.write_all(tmp_path / name / "samples")
+        fixtures.blank_sizes(paths["posts"], only)
+        build_database(tmp_path / name)
+        workspace = Workspace(tmp_path / name).load_db()
+        return workspace.plan(profile_for(live, tmp_path / "out", name="unsized"))
+
+    none = plan("none")
+    assert (none.bytes, none.posts, none.unsized) == (0, 6, 6)
+    assert "6 posts, unknown size, in" in none.describe() and " MB" not in none.describe()
+    assert [b["unsized"] for b in none.as_dict()["batches"]] == [4, 2]
+    assert none.as_dict()["unsized"] == 6
+
+    one = plan("one", {min(CATS)})
+    assert [b.unsized for b in one.batches] == [1, 0] and one.bytes > 0
+    assert " MB at most and 1 of unknown size, in 2 batches" in one.describe()
+
+
+def test_a_disk_too_small_says_which_files_its_figure_is_for(monkeypatch, tmp_path):
+    from boorulab import paths
+    from boorulab.runner.plan import BatchPlan, space_diagnostics
+
+    monkeypatch.setattr(paths, "free_space", lambda path: 1_000_000_000)
+    profile = Profile(name="p", output_dir=str(tmp_path))
+
+    def said(unsized):
+        batch = BatchPlan("b", str(tmp_path), {}, 100, 2_000_000_000, unsized=unsized)
+        [found] = space_diagnostics(profile, [batch])
+        assert found.detail["unsized"] == unsized
+        return str(found.message)
+
+    assert "need up to 2.0 GB" in said(0) and "with a known size need up to 2.0 GB" in said(60)
+    # A batch whose site gives no size at all counts too, on the same disk.
+    batches = [
+        BatchPlan("b", str(tmp_path / "b"), {}, 500, 0, unsized=500),
+        BatchPlan("a", str(tmp_path / "a"), {}, 100, 2_000_000_000),
+    ]
+    [found] = space_diagnostics(profile, batches)
+    assert "with a known size" in str(found.message) and found.detail["folders"] == [
+        str(tmp_path / "a")
+    ]
+    assert f"on the disk of {tmp_path / 'a'}:" in str(found.message)
+
+
+def test_a_plans_batches_line_up_whatever_their_sizes():
+    from boorulab.runner.plan import BatchPlan, RunPlan
+
+    big = BatchPlan("big", "x", {}, 9, 159_942_100_000, unsized=1)
+    text = RunPlan("p", [big, BatchPlan("a", "x", {}, 9, 10)], []).describe().splitlines()
+    assert text[1].index("->") == text[2].index("->")
+
+
 def test_a_dry_run_honours_top_n(ws, live, tmp_path):
     profile = profile_for(
         live,

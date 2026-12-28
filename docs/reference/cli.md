@@ -892,7 +892,7 @@ Builds from the posts-*.csv.gz and tags-*.csv.gz under the workspace (or ./sampl
 | `--keep-csv` | keep the decompressed CSV instead of deleting it |
 | `--keep-intermediate` | keep the stage-1 parquet, for debugging |
 | `--no-line-count` | skip counting physical lines (one extra pass over the CSV) |
-| `--memory` `SPEC` | how much memory the ingest may use: a percentage of what is currently free (default 50%) or an absolute size such as 4GB. Bigger means fewer, larger batches and a faster build; the batch size is re-measured after every batch, so it shrinks rather than swapping if the budget is optimistic. |
+| `--memory` `SPEC` | how much memory the ingest may use: a percentage of what is currently free (default 50%) or an absolute size such as 4GB. Bigger means fewer, larger batches and a faster build; memory is measured during every batch, so the next one shrinks rather than swapping if the budget is optimistic. |
 | `--threads` `N` | cap the polars thread pool (each worker holds buffers) |
 | `--plain` | line-per-event output instead of progress bars |
 | `--from` `DIR` | build from a BooruLab export (an API fetch, or 'db export') instead of the site's exports |

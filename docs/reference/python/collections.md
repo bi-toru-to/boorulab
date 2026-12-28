@@ -267,7 +267,16 @@ How many posts the batches select in all.
 RunPlan.bytes: int
 ```
 
-The most the batches' files come to, in bytes.
+The most the batches' files come to, in bytes. Posts whose site gives no file
+size are left out: `unsized` counts them.
+
+### RunPlan.unsized {#RunPlan-unsized}
+
+```python
+RunPlan.unsized: int
+```
+
+How many of the posts their site gives no file size for.
 
 ### RunPlan.as_dict {#RunPlan-as_dict}
 

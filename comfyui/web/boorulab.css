@@ -158,6 +158,9 @@
 
 .boorulab-note.is-error { color: var(--boorulab-text); }
 
+/* An option's name, which would break after its hyphens. */
+.boorulab-note code { white-space: nowrap; }
+
 .boorulab-spinner {
   flex: none;
   width: 14px;

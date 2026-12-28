@@ -1,5 +1,7 @@
 
-import { t } from "./i18n.js";// Tooltips for every control, as ComfyUI has them: hover (after a delay) or keyboard
+import { t } from "./i18n.js";
+import { showKey } from "./keymap.js";
+// Tooltips for every control, as ComfyUI has them: hover (after a delay) or keyboard
 // focus shows one; Escape, leaving or scrolling hides it. The text is either the
 // element's data-tip, or -- for data-tip-key="filter:min_score" and the like -- what
 // the app's tooltip providers say, which come from the registries' own help. A
@@ -101,7 +103,7 @@ export function installTooltips(app) {
     box.textContent = text;
     if (el.dataset.tipKbd) {
       const kbd = document.createElement("kbd");
-      kbd.textContent = el.dataset.tipKbd;
+      kbd.textContent = showKey(el.dataset.tipKbd);
       box.append(" ", kbd);
     }
     box.hidden = false;

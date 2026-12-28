@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 
 globalThis.document = { querySelector: () => null };
 
-const { normalize, eventKey, resolveKeymap } = await import("../../boorulab/gui/static/js/core/keymap.js");
+const { normalize, eventKey, resolveKeymap, showKey } = await import("../../boorulab/gui/static/js/core/keymap.js");
 const { App } = await import("../../boorulab/gui/static/js/core/app.js");
 const { mergeSuggestions } = await import("../../boorulab/gui/static/js/workbench/suggestions.js");
 
@@ -54,6 +54,14 @@ test("yours win over an extension's, an extension's over the app's", () => {
     { key: "Ctrl+Z", command: null, owner: "ext" }]);
   assert.deepEqual(map.byCommand.get("edit.undo"), ["Ctrl+Shift+Z"]);
   assert.equal(map.byKey.get("Ctrl+Z").command, null);
+});
+
+test("a key you gave to a command that isn't here is still another's", () => {
+  // ComfyUI's sidebar has a command of its own, and shares your keys with the app in a tab.
+  const commands = [{ id: "view.left-panels", owner: "core", shortcut: "Ctrl+B" }];
+  const map = resolveKeymap(commands, [], { "view.comfyui-sidebar": ["Ctrl+B"] });
+  assert.equal(map.byKey.get("Ctrl+B").command, "view.left-panels");
+  assert.deepEqual([...map.byCommand.keys()], ["view.left-panels"]);
 });
 
 test("of two extensions, the one added later wins", () => {
@@ -169,3 +177,69 @@ test("screens, views, panels and actions are commands, an extension's too", () =
   assert.equal(app.command("action.send").enabled(app), false);
   assert.equal(app.command("action.copy").enabled(app), true);
 });
+
+/** What `run` gives on a computer whose browser says it is `platform`. */
+function on(platform, run) {
+  const before = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", { value: { platform }, configurable: true });
+  try { return run(); } finally {
+    if (before) Object.defineProperty(globalThis, "navigator", before); else delete globalThis.navigator;
+  }
+}
+const pressed = (key, code, mods = {}) => ({ key, code, keyCode: 0, ctrlKey: false, metaKey: false, altKey: false,
+  shiftKey: false, ...mods });
+
+test("on a Mac, Option's keys are the letters on them, not what Option types", () => on("MacIntel", () => {
+  assert.equal(eventKey(pressed("∫", "KeyB", { keyCode: 66, metaKey: true, altKey: true })), "Ctrl+Alt+B");
+  assert.equal(eventKey(pressed("b", "KeyB", { keyCode: 66, ctrlKey: true, altKey: true })), "Ctrl+Alt+B");
+  assert.equal(eventKey(pressed("¡", "Digit1", { keyCode: 49, altKey: true })), "Alt+1");
+  assert.equal(eventKey(pressed("Ï", "KeyF", { keyCode: 70, metaKey: true, altKey: true, shiftKey: true })), "Ctrl+Alt+Shift+F");
+  // The letter printed on the key where the layout moves it, and its place for a dead key.
+  assert.equal(eventKey(pressed("Ω", "KeyY", { keyCode: 90, altKey: true })), "Alt+Z");
+  assert.equal(eventKey(pressed("Dead", "KeyE", { keyCode: 229, altKey: true })), "Alt+E");
+  // A sign is read from where it is; one that Option leaves alone, as with Control, is itself.
+  assert.equal(eventKey(pressed("÷", "Slash", { keyCode: 191, altKey: true })), "Alt+/");
+  assert.equal(eventKey(pressed("≤", "Comma", { keyCode: 188, metaKey: true, altKey: true })), "Ctrl+Alt+,");
+  assert.equal(eventKey(pressed("\u00a0", "Space", { keyCode: 32, altKey: true })), "Alt+Space");
+  assert.equal(eventKey(pressed("-", "Slash", { keyCode: 189, ctrlKey: true, altKey: true })), "Ctrl+Alt+-");
+  assert.equal(eventKey(pressed("≤", "KeyW", { keyCode: 188, altKey: true })), "Alt+,"); // Dvorak's comma
+  // Firefox's own codes for three signs, where a US keyboard has others: a French ;, Dvorak's = and a German -.
+  for (const [typed, code, keyCode, sign] of [["…", "Comma", 59, ";"], ["≠", "BracketRight", 61, "="], ["–", "Slash", 173, "-"]]) {
+    assert.equal(eventKey(pressed(typed, code, { keyCode, altKey: true })), `Alt+${sign}`);
+  }
+  assert.equal(eventKey(pressed("Dead", "Backquote", { keyCode: 229, altKey: true })), "Alt+`");
+  assert.equal(eventKey(pressed("|", "Digit7", { keyCode: 55, altKey: true })), "Alt+7");
+  // What Safari sends on other keyboards (macOS 15.6): its keyCode is that of the sign Option types, or of
+  // the quote on a French 3. Chrome does the same but for digits, Firefox never.
+  for (const [keyboard, want, typed, code, keyCode, mods] of [
+    ["Spanish", "Alt+1", "|", "Digit1", 220], ["Czech", "Alt+1", "`", "Digit1", 192],
+    ["Turkish", "Alt+1", ">", "Digit1", 190], ["Italian", "Alt+2", "“", "Digit2", 222],
+    ["French", "Alt+3", "“", "Digit3", 222], ["German", "Alt+7", "|", "Digit7", 220],
+    ["Croatian", "Alt+B", "{", "KeyB", 219], ["French", "Alt+Shift+L", "|", "KeyL", 220, { shiftKey: true }],
+    ["US", "Ctrl+Alt+N", "~", "KeyN", 192, { metaKey: true }], ["German", "Alt+L", "@", "KeyL", 76],
+    ["Dvorak", "Alt+'", "æ", "KeyQ", 222], ["Dvorak", "Ctrl+Alt+'", "'", "KeyQ", 222, { ctrlKey: true }],
+  ]) assert.equal(eventKey(pressed(typed, code, { keyCode, altKey: true, ...mods })), want, `${keyboard}: ${want}`);
+  // Keys that type nothing, and keys without Option, are as they were.
+  assert.equal(eventKey(pressed("ArrowLeft", "ArrowLeft", { keyCode: 37, altKey: true })), "Alt+ArrowLeft");
+  assert.equal(eventKey(pressed("z", "KeyZ", { keyCode: 90, metaKey: true, shiftKey: true })), "Ctrl+Shift+Z");
+}));
+
+test("elsewhere a key is what it types", () => on("Win32", () => {
+  assert.equal(eventKey(pressed("∫", "KeyB", { keyCode: 66, altKey: true })), "Alt+∫");
+  assert.equal(showKey("Ctrl+Alt+B"), "Ctrl+Alt+B");
+}));
+
+test("keys are shown as the computer's own menus write them", () => on("MacIntel", () => {
+  assert.equal(showKey("Ctrl+Alt+B"), "⌥⌘B");
+  assert.equal(showKey("Ctrl+Shift+F"), "⇧⌘F");
+  assert.equal(showKey("Ctrl++"), "⌘+");
+  assert.equal(showKey("Alt+1"), "⌥1");
+  assert.equal(showKey("Shift+F1"), "⇧F1");
+  assert.deepEqual(["Alt+ArrowLeft", "Enter", "esc"].map(showKey), ["⌥←", "↩", "Esc"]);
+  assert.deepEqual(["F2", "/", "+", "", undefined].map(showKey), ["F2", "/", "+", "", ""]);
+  // Kept by the browser under Command, so shown with Control, which the app reads the same.
+  for (const [vendor, settings] of [["Apple Computer, Inc.", "⌃,"], ["Google Inc.", "⌘,"], ["", "⌘,"]]) {
+    Object.defineProperty(globalThis, "navigator", { value: { platform: "MacIntel", vendor }, configurable: true });
+    assert.deepEqual(["Ctrl+,", "Ctrl+T", "Ctrl+Alt+Shift+W", "Ctrl+S", "T"].map(showKey), [settings, "⌃T", "⌃⌥⇧W", "⌘S", "T"], vendor);
+  }
+}));

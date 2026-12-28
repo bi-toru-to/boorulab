@@ -30,7 +30,7 @@ from .answers import (
     _post,
     _query,
     _read,
-    _size,
+    _total_size,
     _with_notes,
 )
 
@@ -273,9 +273,9 @@ def _describe_posts(svc: Service, args: SearchIn, ctx: ToolContext) -> dict[str,
     result = {
         k: ([b for b in v if b.get("count")] if isinstance(v, list) else v)
         for k, v in out.items()
-        if k != "bytes"
+        if k not in ("bytes", "unsized")
     }
-    result["size"] = _size(out.get("bytes"))
+    result["size"] = _total_size(out)
     return _with_notes(result, notes)
 
 

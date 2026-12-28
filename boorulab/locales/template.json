@@ -604,8 +604,9 @@
  "Height in pixels.": {},
  "Help": {},
  "Help mode": {},
- "Help mode: click anything to read what it does, instead of doing it (Shift+F1).": {},
+ "Help mode: click anything to read what it does, instead of doing it ({key}).": {},
  "Help mode: click anything to read what it does. Escape leaves.": {},
+ "Hide BooruLab in ComfyUI": {},
  "Hide this panel": {},
  "High contrast": {},
  "Highest id": {},
@@ -1159,7 +1160,7 @@
  "Retries": {},
  "Right panels": {},
  "Right, Left": {},
- "Right-click a picked post to act on all of them. Save… can save only these. Ctrl-click adds or removes one, and Shift-click picks a run.": {},
+ "Right-click a picked post to act on all of them. Save… can save only these. {ctrl}-click adds or removes one, and Shift-click picks a run.": {},
  "Right-click to choose another folder: another batch's, to share it.": {},
  "Right-click to rename the batch.": {},
  "Root of the static file host, without a trailing slash. None uses the site's own (e.g. e621's, https://static1.e621.net/data).": {},
@@ -1438,6 +1439,7 @@
  "The files as fetched": {},
  "The files it saved stay where they are. You can undo this straight after.": {},
  "The files need up to {needed}, and {free} is free on the disk of {dest}: a run stops before fetching anything, unless files already in its folder make up the difference.": {},
+ "The files with a known size need up to {needed}, and {free} is free on the disk of {dest}: a run stops before fetching anything, unless files already in its folder make up the difference.": {},
  "The first posts, as they would be saved": {},
  "The first retry delay in seconds. It doubles with each attempt, with jitter so that a burst of failures does not retry in lockstep. It is used when the server doesn't say how long to wait, and it is the shortest rest after a 429.": {},
  "The first site in your order": {},
@@ -1491,6 +1493,11 @@
  "The selection's common and characteristic tags, or one post in full when you pick it.": {},
  "The separator between tags in the file: join(\", \"). A pipeline has one, so adding another with then replaces it.": {},
  "The setting was not saved: {error}": {},
+ "The site doesn't give file sizes, so BooruLab can't check first that these fit on your disk.": {},
+ "The site gives no size for {n} of them, so BooruLab can't check first that they all fit on your disk.": {
+  "plural": true,
+  "one": "The site gives no size for {n} of them, so BooruLab can't check first that they all fit on your disk."
+ },
  "The site has no tag of that name.": {},
  "The site the post is from, such as e621. This is the site's own name, not the name you gave its database. A save from several sites into one folder can keep them apart with it, e.g. {site}/{id}.": {},
  "The site's own order ({order})": {},
@@ -1985,7 +1992,9 @@
  "not enough free space for the export files: need about {needed:.1f} GB, {available:.1f} GB available at {path}": {},
  "not enough free space for {what}: need about {needed:.1f} GB, {available:.1f} GB available at {path}": {},
  "not enough space for this run: its files need up to {needed}, and {free} is free on the disk of {folders}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": {},
+ "not enough space for this run: its files with a known size need up to {needed}, and {free} is free on the disk of {folders}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": {},
  "not enough space for this save: the files still to fetch need {needed}, and {free} is free at {dest}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": {},
+ "not enough space for this save: those of the files still to fetch with a known size need {needed}, and {free} is free at {dest}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": {},
  "not found": {},
  "not found (needed)": {},
  "not given": {},
@@ -2363,6 +2372,22 @@
   "plural": true,
   "one": "{n} post in {list}."
  },
+ "{n} posts, of unknown size, leaving out {before} saved here before.": {
+  "plural": true,
+  "one": "{n} post, of unknown size, leaving out {before} saved here before."
+ },
+ "{n} posts, of unknown size.": {
+  "plural": true,
+  "one": "{n} post, of unknown size."
+ },
+ "{n} posts, up to {size} for those with a known size, leaving out {before} saved here before.": {
+  "plural": true,
+  "one": "{n} post, up to {size} for those with a known size, leaving out {before} saved here before."
+ },
+ "{n} posts, up to {size} for those with a known size.": {
+  "plural": true,
+  "one": "{n} post, up to {size} for those with a known size."
+ },
  "{n} posts, up to {size}, leaving out {before} saved here before.": {
   "plural": true,
   "one": "{n} post, up to {size}, leaving out {before} saved here before."
@@ -2378,6 +2403,10 @@
  "{n} posts, {size} as the sites store them.": {
   "plural": true,
   "one": "{n} post, {size} as the sites store it."
+ },
+ "{n} posts, {size} for those with a known size.": {
+  "plural": true,
+  "one": "{n} post, {size} for those with a known size."
  },
  "{n} posts. A list is a text file of ids, one per line, in the config folder's lists. You can edit it any time.": {
   "plural": true,
@@ -2412,7 +2441,7 @@
  "{path} is not valid JSON: {exc}": {},
  "{path}:{number}: expected 'old,new', got {line!r}": {},
  "{pct}% of the catalogue (the bar is logarithmic)": {},
- "{pool} ({term}). Click to search its posts, Alt-click to leave them out.": {},
+ "{pool} ({term}). Click to search its posts, {alt}-click to leave them out.": {},
  "{problem}, and it could not be moved aside ({error}); nothing was changed": {},
  "{problem}. Click to search only these. Right-click for more.": {},
  "{profile!r} already has a batch named {name!r}; choose another name": {},
@@ -2460,7 +2489,7 @@
  "{step}: kept {kept}, removed {removed}. Quick filters run before slow ones, so the steps are in that order.": {},
  "{step}: {values}": {},
  "{tags} is missing; run 'boorulab db build' first": {},
- "{tag}. Click to require it or Alt-click to exclude it. Right-click for more.": {},
+ "{tag}. Click to require it or {alt}-click to exclude it. Right-click for more.": {},
  "{tag}. Click to see it in full, or add it to the search with + and −.": {},
  "{term!r} is a tag on {n:,} posts; {meant} may be what was meant": {
   "plural": true,

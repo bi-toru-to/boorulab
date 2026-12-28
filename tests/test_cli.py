@@ -106,6 +106,49 @@ def test_base_url_is_normalised():
         CdnLayout(base_url="static1.example.net/data")
 
 
+def test_a_size_the_site_does_not_give_is_not_said_to_be_nothing(tmp_path, capsys):
+    from boorulab.__main__ import main
+    from boorulab.db import build_database
+
+    from . import fixtures
+
+    def said(name, only=None):
+        root = tmp_path / name
+        fixtures.blank_sizes(fixtures.write_all(root / "samples")["posts"], only)
+        build_database(root)
+        capsys.readouterr()
+        get = ["get", "--root", str(root), "--out", str(tmp_path / "out"), "--dry-run"]
+        assert main([*get, "--require", "cat", "--sort-by", "id_asc"]) == 0
+        saving = capsys.readouterr().out
+        assert main(["query", "--root", str(root), "--require", "cat", "--preview", "3"]) == 0
+        return saving, capsys.readouterr().out
+
+    for text in said("none"):
+        assert "0.0 MB" not in text and "?" in text
+    assert "posts, unknown size" in said("all")[0]
+    assert " MB and 1 of unknown size" in said("one", {1})[0]
+
+
+def test_stats_and_the_models_tool_say_when_sizes_are_not_given(tmp_path):
+    from boorulab.db import build_database
+    from boorulab.service import Service
+    from boorulab.service.agent import run_tool
+
+    from . import fixtures
+
+    fixtures.blank_sizes(fixtures.write_all(tmp_path / "samples")["posts"])
+    build_database(tmp_path)
+    svc = Service({"main": tmp_path}, config_dir=tmp_path / "config", extensions=[])
+    try:
+        stats = svc.call("stats", {"query": {}})
+        assert stats["unsized"] == stats["posts"] > 0
+        described = run_tool(svc, "describe_posts", {"search": "cat"})
+        assert described["size"] == "unknown: the site gives no file sizes"
+        assert "unsized" not in described
+    finally:
+        svc.close()
+
+
 def test_logging_switches_work_anywhere_in_a_command(tmp_path, capsys):
     """--debug shows an error's traceback; --log keeps the whole log in a file."""
     from boorulab.__main__ import main

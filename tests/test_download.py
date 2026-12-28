@@ -1292,6 +1292,24 @@ def test_a_finished_part_file_and_a_split_one_are_checked_too(tmp_path):
     assert (tmp_path / "2.png").read_bytes() == large
 
 
+def test_a_disk_too_small_says_its_figure_leaves_out_the_sizes_not_given(tmp_path, monkeypatch):
+    import sys
+
+    from boorulab.errors import NotEnoughSpaceError
+
+    dl = sys.modules["boorulab.download"]
+    monkeypatch.setattr(dl, "free_space", lambda path: 1_000_000_000)
+    paths = [str(tmp_path / "1.png"), str(tmp_path / "2.png")]
+    plan = pl.DataFrame(
+        {"path": paths, "expected_size": [2_000_000_000, None]},
+        schema_overrides={"expected_size": pl.UInt32},
+    )
+    with pytest.raises(NotEnoughSpaceError, match="with a known size need 2.0 GB"):
+        dl.check_space(plan, tmp_path)
+    with pytest.raises(NotEnoughSpaceError, match="files still to fetch need 2.0 GB"):
+        dl.check_space(plan.head(1), tmp_path)
+
+
 def test_a_save_the_disk_cannot_hold_is_refused_before_fetching(tmp_path, monkeypatch):
     """Only what is still to fetch counts: a file already in place is not needed again."""
     import sys

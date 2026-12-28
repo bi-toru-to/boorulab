@@ -47,6 +47,26 @@ tag vocabulary holds 0.2–0.3 GB.
 With polars 1.44.1, measured the same way on the same day, the queries took the same
 within about a tenth, and the 1-thread build 418 s at a peak of 1.60 GB.
 
+### The build on a Mac
+
+Measured on an Apple M3 with 16 GB of memory and macOS 15.6, from e621's exports of
+2026-12-27 (6,128,373 posts), in one run each. The memory is the most the process's
+footprint came to, as Activity Monitor counts it: what macOS has compressed is in it.
+
+| Threads | `--memory` | Time | Peak memory |
+|---|---|---|---|
+| 8 (all this Mac has) | `3GB` | 170 s | 2.6 GB |
+| 1 | `3GB` | 293 s | 1.9 GB |
+| 4 | `1GB` | 230 s | 2.2 GB |
+
+BooruLab 0.1.0 took 172 s and 8.2 GB for the first of these. It measured each batch of
+posts after the batch was freed, so its batches grew to 2,000,000 posts whatever
+`--memory` said. They now settle at 506,250 there.
+
+Reading the posts stays close to `--memory`, and the steps after it can go further past a
+small one. With `1GB`, reading them took 1.1 GB and writing them in order 1.6 GB. Building
+the pools afterwards doesn't follow `--memory`, and took the 2.2 GB.
+
 ### The app over many searches
 
 The app's own calls for ten searches, replayed in one process set up as `boorulab app`

@@ -23,7 +23,16 @@ def size_text(n: int) -> str:
     return f"{n:,} bytes"
 
 
-__all__ = ["EXIT_INTERRUPTED", "GB", "GIB", "MB", "MINUTE", "size_text"]
+def megabytes(n: int, posts: int = 1, unsized: int = 0, most: str = "") -> str:
+    """What ``posts`` files take, for a table: ``1,234.5 MB``, then ``most``. Some sites
+    give no file sizes: the ``unsized`` posts among them are counted beside ``n``, which
+    leaves them out."""
+    if unsized and unsized >= posts:
+        return "unknown size"
+    return f"{n / MB:,.1f} MB{most}" + (f" and {unsized:,} of unknown size" if unsized else "")
+
+
+__all__ = ["EXIT_INTERRUPTED", "GB", "GIB", "MB", "MINUTE", "megabytes", "size_text"]
 
 
 #: Transfers a download runs at once, unless told otherwise. Here, not only in

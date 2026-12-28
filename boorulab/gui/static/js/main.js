@@ -18,6 +18,7 @@ import { tryFirstSite } from "./workbench/sites.js";
 import { registerUserLayouts } from "./layouts.js";
 import { setHelpMode } from "./core/tooltip.js";
 import { registerEmbedding } from "./embed.js";
+import { showKey } from "./core/keymap.js";
 
 const app = new App();
 
@@ -26,7 +27,7 @@ function header() {
   const layouts = h("div.segmented.layouts", { role: "radiogroup", "aria-label": t("Layout") });
   const help = h("button.icon-button.help-button", { type: "button", "aria-pressed": "false", dataset: { helpExempt: "" },
     "aria-label": t("Help mode"),
-    "data-tip": t("Help mode: click anything to read what it does, instead of doing it (Shift+F1)."),
+    "data-tip": t("Help mode: click anything to read what it does, instead of doing it ({key}).", { key: showKey("Shift+F1") }),
     onclick: () => setHelpMode(app, !app.helpMode) }, "?");
   app.on("help-mode", (on) => help.setAttribute("aria-pressed", String(on)));
   const jobs = h("button.button.jobs-button", { type: "button", hidden: true,

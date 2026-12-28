@@ -10,6 +10,7 @@ import { openSaveDialog } from "./save.js";
 import { folderField } from "../core/form.js";
 
 
+import { heldKey } from "../core/keymap.js";
 import { t, tn } from "../core/i18n.js";
 export function openCollectDialog(app) {
   const body = h("div.stack.is-loading", loadingBar(), h("p.muted", t("Loading collections…")));
@@ -154,7 +155,7 @@ export function registerCoreActions(app) {
 export function pickedBadge(app) {
   const label = h("span");
   const box = h("span.picked-badge", { hidden: true, "data-tip": t("Right-click a picked post to act on all of them. " +
-    "Save… can save only these. Ctrl-click adds or removes one, and Shift-click picks a run.") }, label,
+    "Save… can save only these. {ctrl}-click adds or removes one, and Shift-click picks a run.", { ctrl: heldKey("Ctrl") }) }, label,
   h("button.chip-remove", { type: "button", "aria-label": t("Pick none"),
     onclick: () => app.store.set({ picked: new Set(), pickAnchor: null }) }, "×"));
   app.store.on("picked", (state) => {

@@ -10,6 +10,7 @@ import { labelStrip, labelStyle, tileAttributes } from "./tile_labels.js";
 import { asKey, keyOf, referrerOf } from "./rows.js";
 import { postKeys } from "./post_keys.js";
 
+import { partSized } from "./plan_size.js";
 import { t, tn } from "../core/i18n.js";
 /**
  * A click on a post, as in a file browser: a plain click picks it alone (and shows it
@@ -263,7 +264,7 @@ export function statsView(container, app) {
       const s = await app.memo(multi ? "multi_stats" : "stats", asked, { channel: "stats" });
       if (mine !== seq) return;
       fill(box,
-        h("p.stat-lede", multi
+        h("p.stat-lede", s.unsized ? partSized(s) : multi
           ? tn("{n} post, {size} as the sites store it.", "{n} posts, {size} as the sites store them.", s.posts, { size: bytes(s.bytes) })
           : tn("{n} post, {size} as the site stores it.", "{n} posts, {size} as the site stores them.", s.posts, { size: bytes(s.bytes) })),
         multi && s.apart ? h("p.muted", countedApart()) : null,

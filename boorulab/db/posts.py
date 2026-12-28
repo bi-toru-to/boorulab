@@ -335,8 +335,10 @@ def _write_intermediate(
             on_progress=progress,
             on_resize=lambda note: parsing.note(note),
         ):
-            parts.write(batch.height, _transform_batch(batch, tag_enum, mapped[0], site))
-            del batch
+            frame = _transform_batch(batch, tag_enum, mapped[0], site)
+            sizer.sample()
+            parts.write(batch.height, frame)
+            del batch, frame
 
     if mapped:
         report.blank_columns["posts"] = list(mapped[0].nulls())

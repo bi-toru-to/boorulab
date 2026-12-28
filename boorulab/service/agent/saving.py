@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from .. import Service
 from .registry import ToolContext, ToolError, tool
 from .inputs import CollectionIn, CollectionRunIn, JobIdIn, JobIn, SaveIn, SaveRunIn
-from .answers import _confirmation, _database_only, _read, _size, _stale, _with_notes
+from .answers import _confirmation, _database_only, _read, _stale, _total_size, _with_notes
 
 
 def _save_payload(args: SaveIn) -> dict[str, Any]:
@@ -114,7 +114,7 @@ def _plan_words(plan: dict[str, Any]) -> dict[str, Any]:
         folder = folder or plan.get("folder")
     out = {
         "posts": plan["posts"],
-        "size": _size(plan.get("bytes")),
+        "size": _total_size(plan),
         "folder": folder,
     }
     sites = {db: n for b in batches for db, n in (b.get("sites") or {}).items() if n}
@@ -128,7 +128,7 @@ def _plan_words(plan: dict[str, Any]) -> dict[str, Any]:
             {
                 "name": b["name"],
                 "posts": b["posts"],
-                "size": _size(b.get("bytes")),
+                "size": _total_size(b),
                 "folder": b.get("dest"),
             }
             for b in batches

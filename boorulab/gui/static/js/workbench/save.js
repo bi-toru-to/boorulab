@@ -8,11 +8,12 @@
 // Each section shows its essentials; the rest is under "More", and anything particular
 // to tag files is a step -- any op the library or an extension registered.
 
-import { h, clear, num, bytes, fill, debounce } from "../core/dom.js";
+import { h, clear, bytes, fill, debounce } from "../core/dom.js";
 import { openDialog } from "../core/dialog.js";
 import { loadingBar, setLoading } from "./panels.js";
 import { check, folderField, liveSummary, markInvalid, more, optionHelp, select } from "../core/form.js";
 import { tagSection } from "./save_tags.js";
+import { planLede, sizeNote } from "./plan_size.js";
 import { sitesLine } from "./sites.js";
 import { handlersField, stagesSection } from "./save_steps.js";
 
@@ -170,10 +171,8 @@ function planSummary(p, saveAgain = null) {
     p.posts === 0 && before
       ? h("p.plan-lede", tn("The {n} post was saved into this folder before.", "All {n} posts were saved into this folder before.",
         before), " ", again)
-      : h("p.plan-lede", before
-        ? tn("{n} post, up to {size}, leaving out {before} saved here before.", "{n} posts, up to {size}, leaving out {before} saved here before.",
-          p.posts, { size: bytes(p.bytes), before: num(before) })
-        : tn("{n} post, up to {size}.", "{n} posts, up to {size}.", p.posts, { size: bytes(p.bytes) }), " ", again),
+      : h("p.plan-lede", planLede(p, before), " ", again),
+    sizeNote(p),
     sitesLine(batch.sites),
     h("p.muted", t("Into "), h("code", p.output_dir)),
     h("ul.plain.steps", p.stages.map((s) => h("li", h("strong", s.label || s.name.replace(/_/g, " ")), ": ", s.summary))),

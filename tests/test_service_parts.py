@@ -115,6 +115,10 @@ def test_save_words_are_short_and_plain():
         == "download: 2 of 5 posts"
     )
     assert _progress(None) is None
+    plan = {"posts": 3, "bytes": 0, "unsized": 3, "output_dir": "x", "batches": [], "stages": []}
+    assert _plan_words(plan)["size"] == "unknown: the site gives no file sizes"
+    some = _plan_words({**plan, "bytes": 2_500_000, "unsized": 1})["size"]
+    assert some == "2.5 MB for those with a known size; the site gives no size for the other 1"
     done = _result_words(
         {
             "batches": [

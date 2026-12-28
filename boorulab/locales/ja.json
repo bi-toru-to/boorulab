@@ -659,8 +659,9 @@
  "Height in pixels.": "高さ（ピクセル）。",
  "Help": "ヘルプ",
  "Help mode": "ヘルプモード",
- "Help mode: click anything to read what it does, instead of doing it (Shift+F1).": "ヘルプモード：何かをクリックすると、実行する代わりにその説明を表示します (Shift+F1)。",
+ "Help mode: click anything to read what it does, instead of doing it ({key}).": "ヘルプモード：何かをクリックすると、実行する代わりにその説明を表示します ({key})。",
  "Help mode: click anything to read what it does. Escape leaves.": "ヘルプモード：何かをクリックするとその説明を表示します。Escape で終了します。",
+ "Hide BooruLab in ComfyUI": "ComfyUI で BooruLab を隠す",
  "Hide this panel": "このパネルを隠す",
  "High contrast": "ハイコントラスト",
  "Highest id": "ID が大きい順",
@@ -1181,7 +1182,7 @@
  "Resume": "再開",
  "Retries": "再試行回数",
  "Right panels": "右のパネル",
- "Right-click a picked post to act on all of them. Save… can save only these. Ctrl-click adds or removes one, and Shift-click picks a run.": "ピックした投稿を右クリックすると、すべてに対して操作できます。「保存…」でピックした投稿だけを保存できます。Ctrl+クリックで 1 件ずつ追加・解除、Shift+クリックで範囲をピックします。",
+ "Right-click a picked post to act on all of them. Save… can save only these. {ctrl}-click adds or removes one, and Shift-click picks a run.": "ピックした投稿を右クリックすると、すべてに対して操作できます。「保存…」でピックした投稿だけを保存できます。{ctrl}+クリックで 1 件ずつ追加・解除、Shift+クリックで範囲をピックします。",
  "Right-click to choose another folder: another batch's, to share it.": "右クリックで別のフォルダーを選べます。他のバッチのフォルダーを選ぶと共有できます。",
  "Root of the static file host, without a trailing slash. None uses the site's own (e.g. e621's, https://static1.e621.net/data).": "静的ファイルホストのルート。末尾のスラッシュは付けません。None はサイト自身のものを使います（例：e621 の https://static1.e621.net/data）。",
  "Rows": "行数",
@@ -1446,6 +1447,7 @@
  "The files as fetched": "取得したままのファイル",
  "The files it saved stay where they are. You can undo this straight after.": "保存済みのファイルはそのまま残ります。直後であれば元に戻せます。",
  "The files need up to {needed}, and {free} is free on the disk of {dest}: a run stops before fetching anything, unless files already in its folder make up the difference.": "ファイルには最大 {needed} が必要で、{dest} のディスクの空きは {free} です。フォルダーにすでにあるファイルで差が埋まらない限り、実行は何も取得する前に停止します。",
+ "The files with a known size need up to {needed}, and {free} is free on the disk of {dest}: a run stops before fetching anything, unless files already in its folder make up the difference.": "サイズがわかるファイルだけで最大 {needed} が必要で、{dest} のディスクの空きは {free} です。フォルダーにすでにあるファイルで差が埋まらない限り、実行は何も取得する前に停止します。",
  "The first posts, as they would be saved": "最初の数件の投稿（保存時の形で）",
  "The first site in your order": "並び順で最初のサイト",
  "The folder keeps a record of what was saved into it. With this on, those posts are left out.": "フォルダーは保存されたものの記録を持っています。それらの投稿を除外します。",
@@ -1496,6 +1498,10 @@
  "The separator between tags in the file: join(\", \"). A pipeline has one, so adding another with then replaces it.": "ファイル内のタグの区切り：join(\", \")。パイプラインには 1 つだけあり、then で別のものを追加すると置き換わります。",
  "The setting was not saved: {error}": "設定を保存できませんでした：{error}",
  "The site has no tag of that name.": "サイトにその名前のタグはありません。",
+ "The site doesn't give file sizes, so BooruLab can't check first that these fit on your disk.": "このサイトはファイルサイズを公開していないため、ディスクに収まるかどうかを事前に確認できません。",
+ "The site gives no size for {n} of them, so BooruLab can't check first that they all fit on your disk.": {
+  "other": "そのうち {n} 件はサイトがサイズを公開していないため、すべてがディスクに収まるかどうかを事前に確認できません。"
+ },
  "The site the post is from, such as e621. This is the site's own name, not the name you gave its database. A save from several sites into one folder can keep them apart with it, e.g. {site}/{id}.": "投稿の出どころのサイト。e621 のようなサイト自身の名前で、データベースに付けた名前ではありません。複数のサイトから 1 つのフォルダーに保存するとき、これで分けておけます：{site}/{id}。",
  "The site's own order ({order})": "サイト独自の順序（{order}）",
  "The site's own search syntax.": "サイト独自の検索構文。",
@@ -1941,7 +1947,9 @@
  "not a tag op: {item!r}": "タグ操作ではありません：{item!r}",
  "not enough free space for {what}: need about {needed:.1f} GB, {available:.1f} GB available at {path}": "{what} のための空き容量が足りません：約 {needed:.1f} GB 必要で、{path} の空きは {available:.1f} GB です",
  "not enough space for this run: its files need up to {needed}, and {free} is free on the disk of {folders}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": "この実行には空き容量が足りません：ファイルには最大 {needed} が必要で、{folders} のディスクの空きは {free} です。空き容量を増やすか、別のフォルダーを選ぶか、「先に空き容量を確認」（check_free_space）をオフにしてください",
+ "not enough space for this run: its files with a known size need up to {needed}, and {free} is free on the disk of {folders}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": "この実行には空き容量が足りません：サイズがわかるファイルだけで最大 {needed} が必要で、{folders} のディスクの空きは {free} です。空き容量を増やすか、別のフォルダーを選ぶか、「先に空き容量を確認」（check_free_space）をオフにしてください",
  "not enough space for this save: the files still to fetch need {needed}, and {free} is free at {dest}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": "この保存には空き容量が足りません：これから取得するファイルには {needed} が必要で、{dest} の空きは {free} です。空き容量を増やすか、別のフォルダーを選ぶか、「先に空き容量を確認」（check_free_space）をオフにしてください",
+ "not enough space for this save: those of the files still to fetch with a known size need {needed}, and {free} is free at {dest}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": "この保存には空き容量が足りません：これから取得するファイルのうちサイズがわかるものだけで {needed} が必要で、{dest} の空きは {free} です。空き容量を増やすか、別のフォルダーを選ぶか、「先に空き容量を確認」（check_free_space）をオフにしてください",
  "not found": "見つかりません",
  "not found (needed)": "見つかりません（必須）",
  "not in pools {pools}": {
@@ -2282,8 +2290,23 @@
  "{n} posts, up to {size}, leaving out {before} saved here before.": {
   "other": "{n} 件の投稿、最大 {size}。以前ここに保存した {before} 件は除外されます。"
  },
+ "{n} posts, of unknown size, leaving out {before} saved here before.": {
+  "other": "{n} 件の投稿、サイズ不明。以前ここに保存した {before} 件は除外されます。"
+ },
  "{n} posts, up to {size}.": {
   "other": "{n} 件の投稿、最大 {size}。"
+ },
+ "{n} posts, of unknown size.": {
+  "other": "{n} 件の投稿、サイズ不明。"
+ },
+ "{n} posts, up to {size} for those with a known size.": {
+  "other": "{n} 件の投稿、サイズがわかるものは最大 {size}。"
+ },
+ "{n} posts, up to {size} for those with a known size, leaving out {before} saved here before.": {
+  "other": "{n} 件の投稿、サイズがわかるものは最大 {size}。以前ここに保存した {before} 件は除外されます。"
+ },
+ "{n} posts, {size} for those with a known size.": {
+  "other": "{n} 件の投稿、サイズがわかるものは {size}。"
  },
  "{n} posts, {size} as the site stores them.": {
   "other": "{n} 件の投稿、サイトでの保存サイズ {size}。"
@@ -2312,7 +2335,7 @@
  "{path} is not valid JSON: {exc}": "{path} は有効な JSON ではありません：{exc}",
  "{path}:{number}: expected 'old,new', got {line!r}": "{path}:{number}: 'old,new' が必要ですが、{line!r} がありました",
  "{pct}% of the catalogue (the bar is logarithmic)": "カタログの {pct}%（バーは対数表示）",
- "{pool} ({term}). Click to search its posts, Alt-click to leave them out.": "{pool}（{term}）。クリックでその投稿を検索、Alt+クリックで除外します。",
+ "{pool} ({term}). Click to search its posts, {alt}-click to leave them out.": "{pool}（{term}）。クリックでその投稿を検索、{alt}+クリックで除外します。",
  "{problem}, and it could not be moved aside ({error}); nothing was changed": "{problem}。退避もできませんでした（{error}）。何も変更していません",
  "{problem}. Click to search only these. Right-click for more.": "{problem}。クリックするとこれらだけを検索します。右クリックでその他の操作。",
  "{profile!r} has no batch {batch!r}": "{profile!r} にバッチ {batch!r} はありません",
@@ -2350,7 +2373,7 @@
  "{step}: kept {kept}, removed {removed}. Quick filters run before slow ones, so the steps are in that order.": "{step}：{kept} 件を残し、{removed} 件を除外。速いフィルターが遅いものより先に実行されるため、ステップはその順に並びます。",
  "{step}: {values}": "{step}：{values}",
  "{tags} is missing; run 'boorulab db build' first": "{tags} がありません。先に 'boorulab db build' を実行してください",
- "{tag}. Click to require it or Alt-click to exclude it. Right-click for more.": "{tag}。クリックで必須に、Alt+クリックで除外します。右クリックでその他の操作。",
+ "{tag}. Click to require it or {alt}-click to exclude it. Right-click for more.": "{tag}。クリックで必須に、{alt}+クリックで除外します。右クリックでその他の操作。",
  "{tag}. Click to see it in full, or add it to the search with + and −.": "{tag}。クリックで詳細を表示します。+ と − で検索に追加します。",
  "{term!r} is a tag on {n:,} posts; {meant} may be what was meant": {
   "other": "{term!r} は {n:,} 件の投稿にあるタグです。{meant} のつもりだったかもしれません"

@@ -475,6 +475,23 @@ def write_posts_csv(path: Path) -> Path:
     return path
 
 
+def blank_sizes(path: Path, only: set[int] | None = None) -> Path:
+    """The posts export ``path`` with no file size for the posts ``only``, or for any, as
+    from a site that gives none."""
+    import csv
+
+    with open(path, encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    for row in rows:
+        if only is None or int(row["id"]) in only:
+            row["file_size"] = ""
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    return path
+
+
 def write_tags_csv(path: Path) -> Path:
     lines = [TAGS_HEADER]
     for i, (name, category, count) in enumerate(TAGS_ROWS, start=100):

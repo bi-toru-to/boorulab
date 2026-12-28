@@ -4,9 +4,12 @@ A browser's file picker gives a page a file's contents, never its path, and a li
 list needs the path. The app runs on the user's own computer, so the server asks the
 system instead: tkinter's dialog, which ships with Python, run in a child process so
 no window toolkit loads into the server; where tkinter is missing, the platform's own
-tool (AppleScript, zenity or kdialog). A dialog the person can't find -- opened behind
-other windows -- holds its request until :data:`TIMEOUT`; :func:`close_dialog` closes it,
-as Cancel would, for the page's "Close the dialog" and for the app stopping.
+tool (zenity or kdialog). On macOS it is the other way round, AppleScript's dialog and
+then tkinter's: while the browser fills the screen, tkinter's opens on the desktop, in
+another Space, where nobody sees it, and AppleScript's opens over the browser. A dialog
+the person can't find -- opened behind other windows -- holds its request until
+:data:`TIMEOUT`; :func:`close_dialog` closes it, as Cancel would, for the page's "Close
+the dialog" and for the app stopping.
 """
 
 from __future__ import annotations
@@ -46,6 +49,10 @@ sys.stdout.write(path or "")
 #: How long a dialog may stay open before it is closed unanswered.
 TIMEOUT = 900
 
+#: The dialog programs whose error means that no dialog opened. The others end in one when
+#: the person cancels.
+_CAN_FAIL_TO_OPEN = frozenset({sys.executable, "osascript"})
+
 _ONE = threading.Lock()
 
 
@@ -57,25 +64,34 @@ class _Open:
     closed = False
 
 
-def _fallbacks(title: str, kind: str = "file") -> list[list[str]]:
-    folder = kind == "folder"
+def _dialogs(title: str, kind: str) -> list[list[str]]:
+    """The dialog programs to try, in order: the next only where one can't run."""
+    tk = [sys.executable, "-I", "-c", _TK, title, kind]
     if sys.platform == "darwin":
-        # The title goes in as an argument, never into the script's text.
-        what = "folder" if folder else "file"
-        return [
-            [
-                "osascript",
-                "-e",
-                "on run argv",
-                "-e",
-                f"POSIX path of (choose {what} with prompt (item 1 of argv))",
-                "-e",
-                "end run",
-                title,
-            ]
-        ]
+        return [_applescript(title, kind), tk]
+    return [tk, *_desktop_tools(title, kind)]
+
+
+def _applescript(title: str, kind: str) -> list[str]:
+    """macOS's own dialog. The title goes in as an argument, never into the script's text.
+    Cancel answers nothing, so that an error is only ever a dialog that could not open."""
+    script = [
+        "on run argv",
+        "try",
+        f"return POSIX path of (choose {kind} with prompt (item 1 of argv))",
+        "on error number -128",  # userCanceledErr
+        'return ""',
+        "end try",
+        "end run",
+    ]
+    return ["osascript", *(part for line in script for part in ("-e", line)), title]
+
+
+def _desktop_tools(title: str, kind: str) -> list[list[str]]:
+    """Linux's desktops' own: zenity (GNOME) and kdialog (KDE), those installed."""
     if sys.platform == "win32":
         return []
+    folder = kind == "folder"
     found = []
     if zenity := shutil.which("zenity"):
         found.append(
@@ -158,26 +174,21 @@ def _pick(title: str, kind: str) -> str | None:
     try:
         _Open.closed = False
         env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
-        try:
-            done = _run([sys.executable, "-I", "-c", _TK, title, kind], env)
-        except subprocess.TimeoutExpired as error:
-            raise _unanswered(kind) from error
-        if _Open.closed:  # closed from the page, not failed: no other dialog instead
-            return None
-        if done.returncode == 0:
-            path = done.stdout.decode("utf-8", "replace").strip()
-            return os.path.normpath(path) if path else None
-        for command in _fallbacks(title, kind):
+        for command in _dialogs(title, kind):
             try:
-                done = _run(command)
+                done = _run(command, env)
             except FileNotFoundError:  # that dialog program is not installed: the next
                 continue
             except subprocess.TimeoutExpired as error:
                 raise _unanswered(kind) from error
-            if _Open.closed:
+            if _Open.closed:  # closed from the page, not failed: no other dialog instead
                 return None
             path = done.stdout.decode("utf-8", "replace").strip()
-            return os.path.normpath(path) if done.returncode == 0 and path else None
+            if done.returncode == 0:
+                return os.path.normpath(path) if path else None
+            if command[0] not in _CAN_FAIL_TO_OPEN:
+                return None  # zenity and kdialog answer Cancel with an error too
+            log.debug("%s showed no dialog: %s", command[0], done.stderr.decode("utf-8", "replace"))
         raise ConfigError(
             msg(
                 "this computer offers no file dialog to the app; type the {kind}'s whole path instead",

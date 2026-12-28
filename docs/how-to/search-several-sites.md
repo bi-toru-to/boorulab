@@ -88,7 +88,7 @@ To stop searching several sites, open **+ Sites** again and untick them.
 
 ## Save what the grid shows
 
-1. Click **Save…** (Ctrl+S).
+1. Click **Save…** (Ctrl+S, or ⌘S on a Mac).
 
     The plan says how many posts each site gives, such as "100 from danbooru, 132 from
     gelbooru", and the first posts as they would be saved.

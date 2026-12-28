@@ -5,6 +5,7 @@
 
 import { asKey, idsOf, keyOf, rowOf } from "./workbench/rows.js";
 import { bytes, copyText } from "./core/dom.js";
+import { onMac } from "./core/keymap.js";
 import { CORE_WIDGETS, groupsNote } from "./core/widgets.js";
 import { canRedo, canUndo, undo, undoOverDialog } from "./core/undo.js";
 import { NARROW, workbenchScreen } from "./workbench/workbench.js";
@@ -40,6 +41,8 @@ function filterTip(app, name) {
   return parts.join(" ");
 }
 
+/** Redo has two usual keys; menus show the first, the one this computer's own apps use. */
+const redoKeys = () => (onMac() ? ["Ctrl+Shift+Z", "Ctrl+Y"] : ["Ctrl+Y", "Ctrl+Shift+Z"]);
 const toggle = (key) => (app) => app.saveSettings({ [key]: app.settings[key] === false });
 /** A side's panels: shown or hidden beside the results, or, in a narrow window where
  * they are drawers over the results, opened or closed. */
@@ -208,7 +211,7 @@ export const coreExtension = {
     cmd("edit", "edit.undo", { label: t("Undo"), shortcut: "Ctrl+Z", enabled: canUndo, run: undo, overDialog: undoOverDialog,
       why: () => t("There is nothing to undo here."),
       help: t("Undo what the newest notice offers to undo, or the last change to the search.") });
-    cmd("edit", "edit.redo", { label: t("Redo search change"), shortcut: "Ctrl+Y", enabled: canRedo, run: (a) => a.qc.redo() });
+    cmd("edit", "edit.redo", { label: t("Redo search change"), shortcut: redoKeys(), enabled: canRedo, run: (a) => a.qc.redo() });
     sep("edit");
     cmd("edit", "edit.clear-search", { label: t("Clear the search"), run: (a) => a.qc.setText("", { now: true }) });
     cmd("edit", "edit.copy-search", { label: t("Copy the search text"), run: (a) => copyQueryAs(a, "text") });

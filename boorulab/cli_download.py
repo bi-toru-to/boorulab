@@ -17,7 +17,7 @@ import sys
 
 from .cli_query import _seeded, add_filter_flags, build_query
 from .cli_logs import report_error
-from .units import DOWNLOAD_CONCURRENCY, DOWNLOAD_SPLITS, EXIT_INTERRUPTED, MB
+from .units import DOWNLOAD_CONCURRENCY, DOWNLOAD_SPLITS, EXIT_INTERRUPTED, megabytes
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -61,14 +61,14 @@ def _options(args: argparse.Namespace) -> DownloadOptions:
 def _render_plan(plan: pl.DataFrame, limit: int) -> str:
     import polars as pl
 
-    total = plan["expected_size"].cast(pl.Int64).sum() or 0
+    sizes = plan["expected_size"].cast(pl.Int64)
     lines = [
         "",
-        f"{plan.height:,} posts, {total / MB:,.1f} MB",
+        f"{plan.height:,} posts, {megabytes(int(sizes.sum() or 0), plan.height, sizes.null_count())}",
         "",
     ]
     for row in plan.head(limit).iter_rows(named=True):
-        size = f"{(row['expected_size'] or 0) / MB:.1f} MB"
+        size = "?" if row["expected_size"] is None else megabytes(row["expected_size"])
         lines.append(f"  {size:>9}  {row['url']}")
         lines.append(f"  {'':>9}  -> {row['path']}")
     if plan.height > limit:

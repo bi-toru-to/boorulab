@@ -5,7 +5,7 @@
 
 import { h } from "./core/dom.js";
 import { openDialog, closeAllDialogs } from "./core/dialog.js";
-import { eventKey, normalize, slotOf } from "./core/keymap.js";
+import { eventKey, normalize, showKey, slotOf } from "./core/keymap.js";
 import { words } from "./core/form.js";
 import { openSettings } from "./dialogs.js";
 import { t } from "./core/i18n.js";
@@ -64,17 +64,17 @@ export function openShortcuts(app) {
       const hides = entry.shadowed.map((s) => labelOf(app, app.command(s.command) || { id: s.command }));
       const where = c.scope === "lightbox" ? t("in an enlarged post") : c.scope ? t("in {scope}", { scope: c.scope }) : null;
       const notes = [where, from, hides.length ? t("instead of {commands}", { commands: hides.join(", ") }) : null];
-      rows.push(h("tr", h("td", h("kbd", key)), h("td", labelOf(app, c),
+      rows.push(h("tr", h("td", h("kbd", showKey(key))), h("td", labelOf(app, c),
         notes.some(Boolean) ? h("span.muted", ` — ${notes.filter(Boolean).join(", ")}`) : null)));
     }
     if (!mine.length && lost.has(c.id)) {
       rows.push(h("tr", h("td", h("span.muted", t("none"))), h("td", labelOf(app, c),
-        h("span.muted", ` — ${lost.get(c.id).map((l) => t("{key} is {command}'s", { key: l.key,
+        h("span.muted", ` — ${lost.get(c.id).map((l) => t("{key} is {command}'s", { key: showKey(l.key),
           command: labelOf(app, app.command(l.by) || { id: l.by }) })).join(", ")}`))));
     }
   }
   openDialog({ title: t("Keyboard shortcuts"), size: "s", body: h("div.stack",
-    h("table.table", h("tbody", fixed().map(([key, what]) => h("tr", h("td", h("kbd", key)), h("td", what))), rows)),
+    h("table.table", h("tbody", fixed().map(([key, what]) => h("tr", h("td", h("kbd", showKey(key))), h("td", what))), rows)),
     h("div.button-row.start", h("button.button", { type: "button", onclick: () => {
       closeAllDialogs();
       openSettings(app, "keyboard");
@@ -134,7 +134,7 @@ export function keyboardSection(app) {
       const before = app.keymap().byKey.get(slotOf(c.scope, normalize(key)));
       if (before?.command && before.command !== c.id) {
         const other = app.command(before.command);
-        app.toast(t("{key} now runs “{command}” instead of “{other}”.", { key, command: labelOf(app, c),
+        app.toast(t("{key} now runs “{command}” instead of “{other}”.", { key: showKey(key), command: labelOf(app, c),
           other: other ? labelOf(app, other) : before.command }));
       }
       const next = [...has];
@@ -145,15 +145,15 @@ export function keyboardSection(app) {
   };
   const keySlot = (c, has, slot) => {
     const key = has[slot];
-    const about = { command: labelOf(app, c), key: key || t("none") };
+    const about = { command: labelOf(app, c), key: key ? showKey(key) : t("none") };
     const set = h("button.button.small.key-set", { type: "button", "aria-label": slot
       ? t("Alternate key for {command}: {key}. Press to change.", about)
       : t("Key for {command}: {key}. Press to change.", about),
-    "data-tip": key ? t("Press to give it other keys.") : t("Press, then the keys it is to have.") }, key ? breakable(key) : t("Set…"));
+    "data-tip": key ? t("Press to give it other keys.") : t("Press, then the keys it is to have.") }, key ? breakable(showKey(key)) : t("Set…"));
     set.addEventListener("click", () => listen(c, set, has, slot));
     const more = slot === 1 && has.length > 2 ? h("span.muted", ` +${has.length - 2}`) : null;
-    return h("td.key-slot", h("div.key-keys", set, key ? h("button.mini", { type: "button", "aria-label": t("Remove {key}", { key }),
-      "data-tip": t("Remove {key}", { key }), onclick: () => save(c.id, has.filter((k) => k !== key)) }, "×") : null, more));
+    return h("td.key-slot", h("div.key-keys", set, key ? h("button.mini", { type: "button", "aria-label": t("Remove {key}", { key: showKey(key) }),
+      "data-tip": t("Remove {key}", { key: showKey(key) }), onclick: () => save(c.id, has.filter((k) => k !== key)) }, "×") : null, more));
   };
   const draw = () => {
     stopCapture();
@@ -166,7 +166,7 @@ export function keyboardSection(app) {
       rows.push(h("tr.keys-group", h("th", { colspan: 4 }, names[group] || words(group))));
       for (const c of commands) {
         const has = map.byCommand.get(c.id) || [];
-        const note = lost.get(c.id)?.map((l) => t("{key} is now {command}'s", { key: l.key,
+        const note = lost.get(c.id)?.map((l) => t("{key} is now {command}'s", { key: showKey(l.key),
           command: labelOf(app, app.command(l.by) || { id: l.by }) })
           + (l.owner === "core" ? "" : ` (${ownerName(app, l.owner)})`)).join("; ");
         rows.push(h("tr", { dataset: { command: c.id } }, h("td", { "data-tip": c.help || undefined }, labelOf(app, c),

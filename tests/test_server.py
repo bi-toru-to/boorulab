@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import os
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -498,10 +499,8 @@ def test_stopping_the_server_closes_a_dialog_still_open(root, tmp_path, monkeypa
     from boorulab.gui.server import app_runner
     from boorulab.service import pick
 
-    monkeypatch.setattr(
-        pick, "_TK", "import sys, time; time.sleep(60); sys.stdout.write('C:/late')"
-    )
-    monkeypatch.setattr(pick, "_fallbacks", lambda title, kind="file": [])
+    late = "import sys, time; time.sleep(60); sys.stdout.write('C:/late')"
+    monkeypatch.setattr(pick, "_dialogs", lambda title, kind: [[sys.executable, "-c", late]])
 
     async def main():
         service = Service({"main": root}, config_dir=tmp_path / "config", extensions=[])

@@ -683,8 +683,9 @@
  "Height in pixels.": "Высота в пикселях.",
  "Help": "Справка",
  "Help mode": "Режим справки",
- "Help mode: click anything to read what it does, instead of doing it (Shift+F1).": "Режим справки: щёлкните что угодно, чтобы прочитать, что оно делает, не выполняя действие (Shift+F1).",
+ "Help mode: click anything to read what it does, instead of doing it ({key}).": "Режим справки: щёлкните что угодно, чтобы прочитать, что оно делает, не выполняя действие ({key}).",
  "Help mode: click anything to read what it does. Escape leaves.": "Режим справки: щёлкните что угодно, чтобы прочитать, что оно делает. Escape — выход.",
+ "Hide BooruLab in ComfyUI": "Скрыть BooruLab в ComfyUI",
  "Hide this panel": "Скрыть эту панель",
  "High contrast": "Высокий контраст",
  "Highest id": "Наибольший id",
@@ -1211,7 +1212,7 @@
  "Resume": "Продолжить",
  "Retries": "Повторы",
  "Right panels": "Правые панели",
- "Right-click a picked post to act on all of them. Save… can save only these. Ctrl-click adds or removes one, and Shift-click picks a run.": "Щёлкните правой кнопкой по отмеченному посту, чтобы действовать сразу со всеми. «Сохранить…» может сохранить только их. Ctrl+щелчок добавляет или убирает один; Shift+щелчок отмечает диапазон.",
+ "Right-click a picked post to act on all of them. Save… can save only these. {ctrl}-click adds or removes one, and Shift-click picks a run.": "Щёлкните правой кнопкой по отмеченному посту, чтобы действовать сразу со всеми. «Сохранить…» может сохранить только их. {ctrl}+щелчок добавляет или убирает один; Shift+щелчок отмечает диапазон.",
  "Right-click to choose another folder: another batch's, to share it.": "Щёлкните правой кнопкой, чтобы выбрать другую папку: папку другого пакета — чтобы делить её.",
  "Root of the static file host, without a trailing slash. None uses the site's own (e.g. e621's, https://static1.e621.net/data).": "Корень хоста статических файлов, без косой черты в конце. None использует собственный хост сайта (например, у e621 — https://static1.e621.net/data).",
  "Rows": "Строки",
@@ -1479,6 +1480,7 @@
  "The files as fetched": "Файлы как загружены",
  "The files it saved stay where they are. You can undo this straight after.": "Сохранённые файлы остаются на месте. Сразу после этого действие можно отменить.",
  "The files need up to {needed}, and {free} is free on the disk of {dest}: a run stops before fetching anything, unless files already in its folder make up the difference.": "Файлам нужно до {needed}, а на диске {dest} свободно {free}: запуск остановится до любой загрузки, если только разницу не покроют файлы, уже лежащие в его папке.",
+ "The files with a known size need up to {needed}, and {free} is free on the disk of {dest}: a run stops before fetching anything, unless files already in its folder make up the difference.": "Файлам с известным размером нужно до {needed}, а на диске {dest} свободно {free}: запуск остановится до любой загрузки, если только разницу не покроют файлы, уже лежащие в его папке.",
  "The first posts, as they would be saved": "Первые посты, как они будут сохранены",
  "The first site in your order": "Первый сайт по вашему порядку",
  "The folder keeps a record of what was saved into it. With this on, those posts are left out.": "Папка хранит запись о том, что в неё сохранено; исключать эти посты.",
@@ -1529,6 +1531,13 @@
  "The separator between tags in the file: join(\", \"). A pipeline has one, so adding another with then replaces it.": "Разделитель между тегами в файле: join(\", \"). В конвейере он один; добавление другого через then заменяет его.",
  "The setting was not saved: {error}": "Настройка не сохранена: {error}",
  "The site has no tag of that name.": "На сайте нет тега с таким именем.",
+ "The site doesn't give file sizes, so BooruLab can't check first that these fit on your disk.": "Сайт не сообщает размеры файлов, поэтому BooruLab не может заранее проверить, поместятся ли они на диск.",
+ "The site gives no size for {n} of them, so BooruLab can't check first that they all fit on your disk.": {
+  "one": "Для {n} из них сайт не сообщает размер, поэтому BooruLab не может заранее проверить, поместятся ли все они на диск.",
+  "few": "Для {n} из них сайт не сообщает размер, поэтому BooruLab не может заранее проверить, поместятся ли все они на диск.",
+  "many": "Для {n} из них сайт не сообщает размер, поэтому BooruLab не может заранее проверить, поместятся ли все они на диск.",
+  "other": "Для {n} из них сайт не сообщает размер, поэтому BooruLab не может заранее проверить, поместятся ли все они на диск."
+ },
  "The site the post is from, such as e621. This is the site's own name, not the name you gave its database. A save from several sites into one folder can keep them apart with it, e.g. {site}/{id}.": "Сайт, с которого пост, например e621: собственное имя сайта, а не имя, которое вы дали его базе. При сохранении с нескольких сайтов в одну папку их можно разделить так: {site}/{id}.",
  "The site's own order ({order})": "Собственный порядок сайта ({order})",
  "The site's own search syntax.": "Собственный синтаксис поиска сайта.",
@@ -1980,7 +1989,9 @@
  "not a tag op: {item!r}": "не операция над тегами: {item!r}",
  "not enough free space for {what}: need about {needed:.1f} GB, {available:.1f} GB available at {path}": "недостаточно свободного места для {what}: нужно около {needed:.1f} ГБ, в {path} доступно {available:.1f} ГБ",
  "not enough space for this run: its files need up to {needed}, and {free} is free on the disk of {folders}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": "недостаточно места для этого запуска: его файлам нужно до {needed}, а на диске {folders} свободно {free}; освободите место, выберите другую папку или отключите «Сначала проверять свободное место» (check_free_space)",
+ "not enough space for this run: its files with a known size need up to {needed}, and {free} is free on the disk of {folders}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": "недостаточно места для этого запуска: его файлам с известным размером нужно до {needed}, а на диске {folders} свободно {free}; освободите место, выберите другую папку или отключите «Сначала проверять свободное место» (check_free_space)",
  "not enough space for this save: the files still to fetch need {needed}, and {free} is free at {dest}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": "недостаточно места для этого сохранения: файлам, которые ещё предстоит загрузить, нужно {needed}, а в {dest} свободно {free}; освободите место, выберите другую папку или отключите «Сначала проверять свободное место» (check_free_space)",
+ "not enough space for this save: those of the files still to fetch with a known size need {needed}, and {free} is free at {dest}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)": "недостаточно места для этого сохранения: файлам с известным размером, которые ещё предстоит загрузить, нужно {needed}, а в {dest} свободно {free}; освободите место, выберите другую папку или отключите «Сначала проверять свободное место» (check_free_space)",
  "not found": "не найдено",
  "not found (needed)": "не найдено (необходимо)",
  "not in pools {pools}": {
@@ -2372,11 +2383,41 @@
   "many": "{n} постов, до {size}, без {before}, сохранённых сюда раньше.",
   "other": "{n} поста, до {size}, без {before}, сохранённых сюда раньше."
  },
+ "{n} posts, of unknown size, leaving out {before} saved here before.": {
+  "one": "{n} пост, размер неизвестен, без {before}, сохранённых сюда раньше.",
+  "few": "{n} поста, размер неизвестен, без {before}, сохранённых сюда раньше.",
+  "many": "{n} постов, размер неизвестен, без {before}, сохранённых сюда раньше.",
+  "other": "{n} поста, размер неизвестен, без {before}, сохранённых сюда раньше."
+ },
  "{n} posts, up to {size}.": {
   "one": "{n} пост, до {size}.",
   "few": "{n} поста, до {size}.",
   "many": "{n} постов, до {size}.",
   "other": "{n} поста, до {size}."
+ },
+ "{n} posts, of unknown size.": {
+  "one": "{n} пост, размер неизвестен.",
+  "few": "{n} поста, размер неизвестен.",
+  "many": "{n} постов, размер неизвестен.",
+  "other": "{n} поста, размер неизвестен."
+ },
+ "{n} posts, up to {size} for those with a known size.": {
+  "one": "{n} пост, до {size} для тех, чей размер известен.",
+  "few": "{n} поста, до {size} для тех, чей размер известен.",
+  "many": "{n} постов, до {size} для тех, чей размер известен.",
+  "other": "{n} поста, до {size} для тех, чей размер известен."
+ },
+ "{n} posts, up to {size} for those with a known size, leaving out {before} saved here before.": {
+  "one": "{n} пост, до {size} для тех, чей размер известен, без {before}, сохранённых сюда раньше.",
+  "few": "{n} поста, до {size} для тех, чей размер известен, без {before}, сохранённых сюда раньше.",
+  "many": "{n} постов, до {size} для тех, чей размер известен, без {before}, сохранённых сюда раньше.",
+  "other": "{n} поста, до {size} для тех, чей размер известен, без {before}, сохранённых сюда раньше."
+ },
+ "{n} posts, {size} for those with a known size.": {
+  "one": "{n} пост, {size} для тех, чей размер известен.",
+  "few": "{n} поста, {size} для тех, чей размер известен.",
+  "many": "{n} постов, {size} для тех, чей размер известен.",
+  "other": "{n} поста, {size} для тех, чей размер известен."
  },
  "{n} posts, {size} as the site stores them.": {
   "one": "{n} пост, {size} в том виде, как хранит сайт.",
@@ -2423,7 +2464,7 @@
  "{path} is not valid JSON: {exc}": "{path} не является корректным JSON: {exc}",
  "{path}:{number}: expected 'old,new', got {line!r}": "{path}:{number}: ожидается 'old,new', получено {line!r}",
  "{pct}% of the catalogue (the bar is logarithmic)": "{pct}% каталога (шкала логарифмическая)",
- "{pool} ({term}). Click to search its posts, Alt-click to leave them out.": "{pool} ({term}). Щелчок — искать его посты, Alt+щелчок — исключить их.",
+ "{pool} ({term}). Click to search its posts, {alt}-click to leave them out.": "{pool} ({term}). Щелчок — искать его посты, {alt}+щелчок — исключить их.",
  "{problem}, and it could not be moved aside ({error}); nothing was changed": "{problem}, и его не удалось отложить в сторону ({error}); ничего не изменено",
  "{problem}. Click to search only these. Right-click for more.": "{problem}. Щёлкните, чтобы искать только их; правая кнопка — другие действия.",
  "{profile!r} has no batch {batch!r}": "в {profile!r} нет пакета {batch!r}",
@@ -2461,7 +2502,7 @@
  "{step}: kept {kept}, removed {removed}. Quick filters run before slow ones, so the steps are in that order.": "{step}: осталось {kept}, убрано {removed}. Быстрые фильтры выполняются раньше медленных, поэтому шаги идут в этом порядке.",
  "{step}: {values}": "{step}: {values}",
  "{tags} is missing; run 'boorulab db build' first": "нет {tags}; сначала выполните 'boorulab db build'",
- "{tag}. Click to require it or Alt-click to exclude it. Right-click for more.": "{tag}. Щелчок — требовать, Alt+щелчок — исключить; правая кнопка — другие действия.",
+ "{tag}. Click to require it or {alt}-click to exclude it. Right-click for more.": "{tag}. Щелчок — требовать, {alt}+щелчок — исключить; правая кнопка — другие действия.",
  "{tag}. Click to see it in full, or add it to the search with + and −.": "{tag}. Щёлкните, чтобы увидеть полностью; + и − добавляют его в поиск.",
  "{term!r} is a tag on {n:,} posts; {meant} may be what was meant": {
   "one": "{term!r} — тег на {n:,} посте; возможно, имелся в виду {meant}",

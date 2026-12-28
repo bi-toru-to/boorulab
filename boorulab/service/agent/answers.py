@@ -81,6 +81,20 @@ def _size(n: int | None) -> str | None:
     return None  # pragma: no cover
 
 
+def _total_size(plan: dict[str, Any]) -> str | None:
+    """The size of a plan's, a batch's or a search's posts in words. Where the site gives no
+    file sizes it says so: "0 bytes" would pass for a save that takes no room."""
+    unsized = plan.get("unsized") or 0
+    if unsized and unsized >= plan["posts"]:
+        return "unknown: the site gives no file sizes"
+    size = _size(plan.get("bytes"))
+    if unsized:
+        return (
+            f"{size} for those with a known size; the site gives no size for the other {unsized:,}"
+        )
+    return size
+
+
 def _with_notes(out: dict[str, Any], notes: list[str]) -> dict[str, Any]:
     if notes:
         out["notes"] = notes

@@ -1235,6 +1235,7 @@ BatchPlan(
     already_obtained: int = 0,
     shared: int = 0,
     sites: dict[str, int] = {},
+    unsized: int = 0,
 )
 ```
 
@@ -1244,6 +1245,7 @@ More about some of its fields:
 
 - `shared`: Posts that an earlier batch of the same run saves into the same folder. They are left out here, as the run leaves them out.
 - `sites`: For a batch that searches several sites: how many of `posts` each database gives, by name, in the order the sites are preferred.
+- `unsized`: How many of `posts` the site gives no file size for: `bytes` leaves them out.
 
 ### BatchPlan.as_dict {#BatchPlan-as_dict}
 

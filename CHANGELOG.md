@@ -2,7 +2,38 @@
 
 What changed in each release of BooruLab, and what you need to do about it, newest first.
 
-**Versions:** [0.1.0 (2026-12-23)](#010-2026-12-23)
+**Versions:** [0.1.1 (not released yet)](#011-not-released-yet) · [0.1.0 (2026-12-23)](#010-2026-12-23)
+
+## 0.1.1 (not released yet)
+
+- Reading the posts for a database stays close to `--memory` on a Mac. A build of e621's
+  whole export peaked at 8.2 GB on a budget of 3 GB, and now peaks at 2.6 GB in the same
+  time ([measured](docs/measured.md#the-build-on-a-mac)). Memory is measured while a batch
+  of posts is held, not after it is freed, and counts what macOS has compressed. On
+  Windows and Linux the batches are measured the same way, so a build there may use
+  smaller ones.
+- On a Mac, **Browse…** opens macOS's own folder and file dialog, over the browser even
+  while the browser fills the screen. The dialog opened on the desktop before, out of
+  sight, and the page waited for it.
+- Keyboard shortcuts on a Mac: Command+Option+B hides the right panels and Option+1, 2 and
+  3 choose a layout (outside a text field), which did nothing before. Command+Shift+Z
+  redoes, as in other Mac apps (Ctrl+Shift+Z elsewhere, beside Ctrl+Y). Menus, tooltips
+  and Settings > Keyboard show Mac keys, such as ⌥⌘B. BooruLab's Settings open with ⌘, or,
+  in Safari, which keeps that key for its own, with ⌃,. A key of your own that you set with
+  Option and a letter, digit or sign needs setting again.
+- In ComfyUI on a Mac, Option+B shows or hides BooruLab's sidebar (outside a text box), as
+  Alt+B does elsewhere. It did nothing before. On any computer, the key now also hides the
+  sidebar while you're working in it. You can change that key in the sidebar's own
+  Settings > Keyboard.
+- In a ComfyUI started with `--offline` (or `--disable-api-nodes`, its older name),
+  BooruLab's sidebar tab stayed empty. It now says that ComfyUI's page can't show the app
+  then, and has a button that opens it in a browser tab.
+- A key you gave to an extension's command no longer stays taken while the extension is off.
+- A site that gives no file sizes, such as Safebooru, is said to give none. The plan of a
+  save from it said "up to 0 B" in the app and "0.0 MB" in a terminal, and Stats said
+  "0 B". BooruLab can't check first that such a save fits on the disk, and the app's plan
+  says so.
+  `BatchPlan.unsized` and `RunPlan.unsized` count the posts without a size.
 
 ## 0.1.0 (2026-12-23)
 

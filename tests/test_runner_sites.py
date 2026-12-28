@@ -146,6 +146,18 @@ def test_the_plan_counts_each_sites_part(dbs, live, tmp_path):
     assert (after.posts, after.already_obtained, after.bytes) == (0, 8, 0)
 
 
+def test_the_plan_of_several_sites_says_which_sizes_it_does_not_know(dbs, live, tmp_path):
+    """ "two" gives no file sizes: its two pictures are counted, their size is not."""
+    root = tmp_path / "two"
+    fixtures.blank_sizes(fixtures.write_overlap_exports(root / "samples", "two")["posts"])
+    build_database(root, site="e621")
+    sites = {"two": Workspace(root).load_db(), "three": dbs["three"]}
+    prof = profile(live, tmp_path / "out", name="unsized")
+    batch = dbs["one"].plan(prof, sites=sites, home="one").batches[0]
+    assert (batch.posts, batch.sites["two"], batch.unsized) == (8, 2, 2)
+    assert 0 < batch.bytes < sum(len(overlap_body(p)) for p in LETTERS)
+
+
 def test_every_and_only_save_the_first_sites_pictures(dbs, live, tmp_path):
     every = run(dbs, profile(live, tmp_path / "every", name="every", combine="every"))
     assert pictures_in(tmp_path / "every") == {"5.png": "E"}

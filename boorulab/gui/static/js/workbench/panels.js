@@ -6,6 +6,7 @@
 import { keyOf, rowOf } from "./rows.js";
 import { h, clear, num, short, bytes, fill, format } from "../core/dom.js";
 import { createWidget } from "../core/widgets.js";
+import { heldKey } from "../core/keymap.js";
 import { lazyPanel } from "../core/layout.js";
 import { listTerm } from "./lists.js";
 import { metaTerm } from "./query.js";
@@ -41,7 +42,7 @@ export function tagButton(app, name, category, extra = null, { onClick } = {}) {
     h("button.tag", {
       type: "button",
       "data-tip": onClick ? t("{tag}. Click to see it in full, or add it to the search with + and −.", { tag: name })
-        : t("{tag}. Click to require it or Alt-click to exclude it. Right-click for more.", { tag: name }),
+        : t("{tag}. Click to require it or {alt}-click to exclude it. Right-click for more.", { tag: name, alt: heldKey("Alt") }),
       onclick: (event) => (onClick ? onClick(name, event) : app.qc.addTerm(event.altKey ? `-${name}` : name)),
     }, h("span.cat-dot"), name),
     extra,
@@ -58,8 +59,8 @@ function poolButton(app, pool) {
   const name = pool.name || t("Pool {id}", { id: pool.id });
   const term = metaTerm("pool", String(pool.id));
   return h("span.tag-row", { dataset: { cat: "pool" } },
-    h("button.tag", { type: "button", "data-tip": t("{pool} ({term}). Click to search its posts, Alt-click to " +
-      "leave them out.", { pool: name, term }), onclick: (event) => app.qc.addTerm(event.altKey ? `-${term}` : term) },
+    h("button.tag", { type: "button", "data-tip": t("{pool} ({term}). Click to search its posts, {alt}-click to " +
+      "leave them out.", { pool: name, term, alt: heldKey("Alt") }), onclick: (event) => app.qc.addTerm(event.altKey ? `-${term}` : term) },
     h("span.cat-dot"), name.replace(/_/g, " ")),
     h("span.tag-actions",
       h("button.mini", { type: "button", "aria-label": t("Search the posts of {pool}", { pool: name }), "data-tip": t("Add to the search"),

@@ -6,11 +6,11 @@ is far slower than any batching saving and can make the desktop unusable.
 
 Rather than hardcoding a batch size that is wrong on every machine but one, the caller
 states a budget -- "half of what is free", or "4 GB" -- and the ingest sizes itself to
-it and then *adapts*, measuring its own footprint after each batch and adjusting. That
+it and then *adapts*, measuring its own footprint during each batch and adjusting. That
 way a machine with room finishes faster, and a machine without one still finishes.
 
-No third-party dependency: memory is read through ctypes on Windows and ``/proc`` on
-Linux, with a conservative fallback when neither is available.
+No third-party dependency: memory is read through ctypes on Windows and macOS and
+``/proc`` on Linux, with a conservative fallback when neither is available.
 """
 
 from __future__ import annotations
@@ -177,7 +177,8 @@ def _windows_rss() -> Callable[[], int]:
 
 
 def process_rss() -> int:
-    """Current working set of this process, in bytes. Zero if unavailable."""
+    """The memory this process holds now, in bytes: its working set on Windows, its
+    resident size on Linux, its physical footprint on macOS. Zero if unavailable."""
     if sys.platform == "win32":
         return _windows_rss()()
 
@@ -193,9 +194,11 @@ def process_rss() -> int:
 
 
 def _mac_rss() -> int:
-    """macOS has no /proc: the resident size from Mach's task_info. Where that call is not
-    to be had, the peak resident size so far, which getrusage gives in bytes on macOS --
-    higher than the current one, so a budget read from it errs on the side of less."""
+    """macOS has no /proc: the physical footprint from Mach's task_info, which is what
+    Activity Monitor shows. Not the resident size: macOS compresses pages before it swaps,
+    and a compressed page is no longer resident though it still takes memory, so a build
+    holding 8.2 GB read as 4.7 GB resident. Where that call is not to be had, the peak
+    resident size so far, which getrusage gives in bytes on macOS."""
     if sys.platform != "darwin":  # also tells the type checker the rest is macOS only
         return 0
     import resource
@@ -203,26 +206,29 @@ def _mac_rss() -> int:
     try:
         import ctypes.util
 
-        class Info(ctypes.Structure):  # struct mach_task_basic_info, packed to 4 as in <mach>
+        class Info(ctypes.Structure):  # struct task_vm_info up to phys_footprint, packed to 4
             _pack_ = 4
+            _layout_ = "ms"
             _fields_ = [
                 ("virtual_size", ctypes.c_uint64),
+                ("region_count", ctypes.c_int32),
+                ("page_size", ctypes.c_int32),
                 ("resident_size", ctypes.c_uint64),
-                ("resident_size_max", ctypes.c_uint64),
-                ("user_time", ctypes.c_int32 * 2),
-                ("system_time", ctypes.c_int32 * 2),
-                ("policy", ctypes.c_int32),
-                ("suspend_count", ctypes.c_int32),
+                ("resident_size_peak", ctypes.c_uint64),
+                # device, internal, external and reusable, each with its peak; purgeable
+                # (three); compressed, its peak and its lifetime.
+                ("between", ctypes.c_uint64 * 14),
+                ("phys_footprint", ctypes.c_uint64),
             ]
 
         libc = ctypes.CDLL(ctypes.util.find_library("c") or "libSystem.dylib")
         task = ctypes.c_uint32.in_dll(libc, "mach_task_self_")
         info = Info()
         count = ctypes.c_uint32(ctypes.sizeof(Info) // 4)
-        mach_task_basic_info = 20
-        found = libc.task_info(task, mach_task_basic_info, ctypes.byref(info), ctypes.byref(count))
-        if found == 0 and info.resident_size > 0:  # KERN_SUCCESS
-            return int(info.resident_size)
+        task_vm_info = 22
+        found = libc.task_info(task, task_vm_info, ctypes.byref(info), ctypes.byref(count))
+        if found == 0 and info.phys_footprint > 0:  # KERN_SUCCESS
+            return int(info.phys_footprint)
     except (OSError, AttributeError, ValueError):  # pragma: no cover - not macOS's libc
         pass
     return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
@@ -340,9 +346,9 @@ class AdaptiveBatch:
     """Chooses a batch size and corrects it from observed memory use.
 
     Predicting bytes-per-row from a schema is guesswork -- it depends on the data, the
-    engine's internals and the thread count. Measuring is not: after each batch the
-    process's own footprint is compared against the budget, and the next batch grows or
-    shrinks accordingly. A machine with room converges upward to fewer, larger batches;
+    engine's internals and the thread count. Measuring is not: the most the process held
+    during each batch is compared against the budget, and the next batch grows or shrinks
+    accordingly. A machine with room converges upward to fewer, larger batches;
     a constrained one converges down instead of dying.
 
     Shrinking is deliberately more aggressive than growing, because overshooting the
@@ -356,6 +362,7 @@ class AdaptiveBatch:
         "maximum",
         "_baseline",
         "_peak",
+        "_batch_peak",
         "_warned",
         "_overshot_at",
     )
@@ -376,6 +383,7 @@ class AdaptiveBatch:
         # above all), so it represents cost the batch size cannot influence.
         self._baseline = process_rss()
         self._peak = self._baseline
+        self._batch_peak = 0  # the most seen since the last observe()
         self._warned = False
         # Smallest batch size known to have overrun the budget. Growth stays
         # strictly below it, so the controller settles instead of rediscovering
@@ -391,8 +399,17 @@ class AdaptiveBatch:
         """Footprint before any batch: interpreter, engine, tag vocabulary."""
         return self._baseline
 
+    def sample(self) -> None:
+        """Note the memory held now, while a batch is in memory. Called where a batch is
+        at its largest: by the time :meth:`observe` runs it has been freed, and where the
+        system takes freed memory back at once, as macOS does, a reading then says next
+        to nothing was used. Batches grew to their maximum on it, whatever the budget."""
+        self._batch_peak = max(self._batch_peak, process_rss())
+        self._peak = max(self._peak, self._batch_peak)
+
     def observe(self) -> tuple[int, str | None]:
-        """Sample memory after a batch and return the next size, plus any change note.
+        """After a batch, return the next size, plus any change note, going by the most
+        memory held during it: what :meth:`sample` saw, or what is held now if more.
 
         Regulates the part of the footprint the batch size can actually move, which is
         the growth above the fixed baseline -- the interpreter, the engine runtime, and
@@ -406,7 +423,8 @@ class AdaptiveBatch:
         67 and took 27% longer, having saved nothing. If the baseline alone overruns the
         budget, no batch size can help, and saying so is more useful than thrashing.
         """
-        current = process_rss()
+        current = max(self._batch_peak, process_rss())
+        self._batch_peak = 0
         if current > self._peak:
             self._peak = current
         if not current or not self.budget:

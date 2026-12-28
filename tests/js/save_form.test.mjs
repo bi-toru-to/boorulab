@@ -108,3 +108,25 @@ test("a plan on its way when a choice changes is dropped", async () => {
   await asked;
   assert.deepEqual([it.go.textContent, it.go.disabled, it.plan.firstChild, answers.length], ["Save", true, null, 1]);
 });
+
+for (const [what, plan, says] of [
+  ["no size", { posts: 7, bytes: 0, unsized: 7 }, ["7 posts, of unknown size.", "The site doesn't give file sizes"]],
+  ["some sizes", { posts: 7, bytes: 2_000_000, unsized: 3 }, ["7 posts, up to 2 MB for those with a known size.", "gives no size for 3 of them"]],
+  ["every size", { posts: 7, bytes: 2_000_000, unsized: 0 }, ["7 posts, up to 2 MB."]],
+  ["no size, some saved before", { posts: 7, bytes: 0, unsized: 7, batches: [{ already_obtained: 2 }] },
+    ["7 posts, of unknown size, leaving out 2 saved here before."]],
+]) {
+  test(`a plan says what it knows of its size when the site gives ${what}`, async () => {
+    const it = panel();
+    it.app.api.op = async () => ({ ...PLAN, ...plan });
+    await it.check.fire("click");
+    for (const words of says) assert.ok(it.plan.textContent.includes(words), it.plan.textContent);
+    assert.ok(!it.plan.textContent.includes("0 B"));
+  });
+}
+
+test("Stats says what it knows of the size", async () => {
+  const { partSized } = await import("../../boorulab/gui/static/js/workbench/plan_size.js");
+  assert.equal(partSized({ posts: 7, bytes: 0, unsized: 7 }), "7 posts, of unknown size.");
+  assert.equal(partSized({ posts: 7, bytes: 2_000_000, unsized: 3 }), "7 posts, 2 MB for those with a known size.");
+});

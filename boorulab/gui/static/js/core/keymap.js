@@ -1,5 +1,6 @@
 
-import { t } from "./i18n.js";// Keyboard shortcuts: commands, the keys bound to them, and who wins a key.
+import { t } from "./i18n.js";
+// Keyboard shortcuts: commands, the keys bound to them, and who wins a key.
 //
 // A command is anything the keyboard can do, under an id that stays put ("search.focus",
 // "edit.undo"): app.registerCommand({id, label, help, shortcut, run(app), enabled?(app),
@@ -54,10 +55,50 @@ export function normalize(text) {
   return [...ORDER.filter((m) => mods.has(m)), keyName(key.trim() || key)].join("+");
 }
 
+/** Whether this is a Mac, or an iPad with a keyboard: Cmd is the main modifier there, and
+ * Option (Alt) types characters of its own. */
+export const onMac = () => /^(Mac|iP)/.test(globalThis.navigator?.platform || ""); // i18n: code
+
+// The signs' keys, by keyCode (59, 61 and 173 are Firefox's own) and by where they are on
+// a US keyboard.
+const SIGN_CODES = { 186: ";", 187: "=", 188: ",", 189: "-", 190: ".", 191: "/", 192: "`", 219: "[", 220: "\\", 221: "]",
+  222: "'", 32: "Space", 59: ";", 61: "=", 173: "-" };
+const SIGN_PLACES = { Semicolon: ";", Equal: "=", Comma: ",", Minus: "-", Period: ".", Slash: "/", Backquote: "`",
+  BracketLeft: "[", Backslash: "\\", BracketRight: "]", Quote: "'", Space: "Space" };
+// The signs that share a keyCode with one of SIGN_CODES: the other on its US key.
+const SAME_CODE = { ":": ";", "+": "=", "<": ",", _: "-", ">": ".", "?": "/", "~": "`", "{": "[", "|": "\\", "}": "]",
+  '"': "'" };
+
+/** The letter, digit or sign pressed with Option on a Mac, where the key says what Option
+ * makes of it: Option+B is "∫". "" where the key says it itself, as it does with Control.
+ * keyCode gives the letter or digit printed on the key, whatever the layout, and for a sign
+ * the US key it stands for. Two kinds of key are read from their place on a US keyboard:
+ * - one whose keyCode says nothing of the key. It is 229 while Option+E is "Dead", waiting
+ *   for the letter its accent goes on; and where Option types a sign that has a code, it is
+ *   that sign's in Safari and Chrome (a Spanish Option+1 is "|", 220).
+ * - one in the digits' row that isn't a digit by its keyCode: a French 3 is a quote there. */
+function underOption(event) {
+  if (!event.altKey || !onMac() || /^[a-z0-9]$/i.test(event.key)) return ""; // i18n: code
+  const typed = !event.ctrlKey && SIGN_CODES[event.keyCode] === (SAME_CODE[event.key] || event.key);
+  const code = typed || event.keyCode === 229 ? 0 : event.keyCode || 0;
+  const letter = /^[A-Z0-9]$/.exec(String.fromCharCode(code))?.[0]; // i18n: code
+  if (letter) return letter;
+  const [, row, place] = /^(Key|Digit)([A-Z0-9])$/.exec(event.code || "") || []; // i18n: code
+  if (place && (!code || row === "Digit")) return place; // i18n: code
+  if (/^[!-~]$/.test(event.key)) return ""; // i18n: code
+  return SIGN_CODES[code] || SIGN_PLACES[event.code] || "";
+}
+
 /** A key press as normalize() spells it; "" for a modifier pressed alone. Shift is
- * left out of a character it already changed ("?" is Shift+/ on most keyboards). */
+ * left out of a character it already changed ("?" is Shift+/ on most keyboards), but not
+ * of a key read from under a Mac's Option: that is "Alt+Shift+/" there, "Alt+?" elsewhere. */
 export function eventKey(event) {
   if (!event.key || MODIFIER_KEYS.has(event.key)) return "";
+  const under = underOption(event);
+  if (under) {
+    return [event.ctrlKey || event.metaKey ? "Ctrl" : "", "Alt", event.shiftKey ? "Shift" : "", under]
+      .filter(Boolean).join("+");
+  }
   const char = event.key.length === 1 && event.key !== " ";
   const mods = [];
   if (event.ctrlKey || event.metaKey) mods.push("Ctrl");
@@ -65,6 +106,30 @@ export function eventKey(event) {
   if (event.shiftKey && !(char && event.key.toLowerCase() === event.key.toUpperCase())) mods.push("Shift");
   return [...mods, keyName(event.key)].join("+");
 }
+
+const MAC_SIGNS = [["Alt", "⌥"], ["Shift", "⇧"], ["Ctrl", "⌘"]]; // in the order Macs show them
+const MAC_KEYS = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Enter: "↩", Backspace: "⌫",
+  Escape: "Esc" }; // i18n: code
+
+/** Whether a Mac's browser keeps this key for itself while Command is held, so that the app
+ * never hears it: ⌘T opens a tab in all of them, and ⌘, Safari's own settings in Safari. */
+const keptWithCommand = (name) => /^[NQTW]$/.test(name) // i18n: code
+  || (/^[,HM]$/.test(name) && /^Apple/.test(globalThis.navigator?.vendor || "")); // i18n: code
+
+/** A key as this computer's menus write it: "Ctrl+Alt+B", or "⌥⌘B" on a Mac. Only for
+ * showing: what is kept and compared is normalize()'s spelling. A key that the browser keeps
+ * is written with Control, "⌃,", which the app reads as it does Command. */
+export function showKey(key) {
+  if (!key || !onMac()) return key || "";
+  let rest = normalize(key);
+  const mods = new Set();
+  for (let m; (m = /^(Ctrl|Alt|Shift)\+(?=.)/.exec(rest)); rest = rest.slice(m[0].length)) mods.add(m[1]); // i18n: code
+  const control = mods.has("Ctrl") && keptWithCommand(rest) && mods.delete("Ctrl") ? "⌃" : "";
+  return control + MAC_SIGNS.filter(([name]) => mods.has(name)).map(([, sign]) => sign).join("") + (MAC_KEYS[rest] || rest);
+}
+
+/** The key held for a click, in words such as "Ctrl-click": "Ctrl" or "Alt", or a Mac's sign. */
+export const heldKey = (name) => (onMac() ? Object.fromEntries(MAC_SIGNS)[name] : name);
 
 const rankOf = (owner) => (owner === "core" ? 0 : 1);
 const asList = (shortcut) => (Array.isArray(shortcut) ? shortcut : shortcut ? [shortcut] : []);
@@ -95,7 +160,11 @@ export function resolveKeymap(commands, bindings = [], user = {}) {
       claim(b.key, b.command ?? null, b.owner, rankOf(b.owner), b.scope ?? scopes.get(b.command));
     }
   }
-  for (const [id, keys] of Object.entries(user)) for (const key of keys || []) claim(key, id, "you", 2, scopes.get(id));
+  // Keys kept for a command that isn't here now -- an extension's that is off, one ComfyUI's
+  // sidebar has -- take none from the others.
+  for (const [id, keys] of Object.entries(user)) {
+    if (scopes.has(id)) for (const key of keys || []) claim(key, id, "you", 2, scopes.get(id));
+  }
 
   const byKey = new Map();
   const byCommand = new Map();

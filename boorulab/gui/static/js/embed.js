@@ -43,6 +43,11 @@ export function registerEmbedding(app) {
       "A post dragged onto the canvas becomes a node too."),
     run: (a) => send({ type: "use", db: a.store.get("db"), text: a.store.get("text") || "" }) });
 
+  // ComfyUI's page hears no key pressed in here, its own for this sidebar included.
+  const hide = () => send({ type: "hide" });
+  app.registerCommand({ id: "view.comfyui-sidebar", label: t("Hide BooruLab in ComfyUI"), shortcut: "Alt+B",
+    run: hide, overDialog: () => hide });
+
   dragPosts(app, send);
 
   // A save that ends here may have made a folder ComfyUI lists (one in its input): it

@@ -85,6 +85,9 @@ def _measure(ws: Workspace, selected: pl.LazyFrame) -> dict[str, Any]:
                 if "file_size" in columns
                 else pl.lit(None, pl.Int64)
             ).alias("bytes"),
+            (pl.col("file_size").null_count() if "file_size" in columns else pl.len()).alias(
+                "unsized"
+            ),
         ),
     }
     if "created_at" in columns:
@@ -101,6 +104,7 @@ def _measure(ws: Workspace, selected: pl.LazyFrame) -> dict[str, Any]:
     out: dict[str, Any] = {
         "posts": int(totals["posts"]),
         "bytes": None if totals["bytes"] is None else int(totals["bytes"]),
+        "unsized": int(totals["unsized"]),  # posts the site gives no file size for
     }
     order = {code: i for i, code in enumerate(site.rating_codes())}
     rank = {names.get(code, code): i for code, i in order.items()}
@@ -168,6 +172,7 @@ def _added(measured: list[tuple[str, Workspace, dict[str, Any]]]) -> dict[str, A
     out: dict[str, Any] = {
         "posts": sum(m["posts"] for _, _, m in measured),
         "bytes": sum(sizes) if sizes or not measured else None,
+        "unsized": sum(m["unsized"] for _, _, m in measured),
     }
     # Two sites' "questionable" need not mean the same: said apart unless the sites agree.
     vocabularies = {tuple(ws.site.rating_names().items()) for _, ws, _ in measured}

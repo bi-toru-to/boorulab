@@ -10,7 +10,7 @@ Booru posts in your workflows, from BooruLab's local catalogue or straight from 
 
 1. Install BooruLab itself, as [its README](https://github.com/bi-toru-to/boorulab#install) says. Its last step checks it: `boorulab --help` answers.
 2. Put this folder into ComfyUI's `custom_nodes` as `comfyui-boorulab`. It is the `comfyui` folder of the code you cloned in step 1, or the ComfyUI pack attached to each [release](https://github.com/bi-toru-to/boorulab/releases). Don't name it `boorulab`: that would hide the library from ComfyUI's Python. `custom_nodes/comfyui-boorulab` now holds `__init__.py` and `nodes.py`. Like any custom node, the pack is code ComfyUI runs with your rights: take it only from those two places.
-3. Restart ComfyUI. The nodes are in the node menu under **BooruLab**, and the sidebar has a BooruLab tab (Alt+B).
+3. Restart ComfyUI. The nodes are in the node menu under **BooruLab**, and the sidebar has a BooruLab tab (Alt+B, or ⌥B on a Mac).
 
 The pack installs nothing into ComfyUI's Python, and BooruLab's memory stays in its own process. It uses a BooruLab app you already have open, or starts one and stops it when unused.
 
@@ -45,8 +45,8 @@ After a run, each node says under its settings what it found, in amber when some
 ## In ComfyUI's window
 
 - **Where a collection must be saved:** ComfyUI's Load Image-Text and its other loaders list only folders inside ComfyUI's `input`. Save a Collection always saves there, whatever folder the collection names in the app. A collection run in the app itself goes to its own folder, which ComfyUI lists only if that folder is inside `input`; the pictures are then in a folder per batch (`boorulab/forest`). After a save from the sidebar, the lists are read again without a reload.
-- **The BooruLab sidebar** (Alt+B) holds the whole app, and keeps it as you left it: closing the tab and opening it again shows the same search, page and view. **Extensions > BooruLab > Load BooruLab in the sidebar again** starts it afresh. **Use in workflow** sends its search to a Posts node; drag a post onto the canvas to make one.
-- **Tag suggestions** as you type in a node's search field, each with a dot in its category's colour and its number of posts; in other nodes' prompt boxes too, if you switch them on in Settings > BooruLab: alone, or alongside another extension's (then with Alt+↓ ↑ and Alt+Enter).
+- **The BooruLab sidebar** (Alt+B, or on a Mac ⌥B outside a text box) holds the whole app, and keeps it as you left it: closing the tab and opening it again shows the same search, page and view. **Extensions > BooruLab > Load BooruLab in the sidebar again** starts it afresh. **Use in workflow** sends its search to a Posts node; drag a post onto the canvas to make one. Started with `--offline` (or `--disable-api-nodes`, its older name), ComfyUI can't show the app in its page: the tab then has a button that opens the app in a browser tab, and a Posts node with `follow_app` takes its search from there.
+- **Tag suggestions** as you type in a node's search field, each with a dot in its category's colour and its number of posts; in other nodes' prompt boxes too, if you switch them on in Settings > BooruLab: alone, or alongside another extension's (then with Alt+↓ ↑ and Alt+Enter, or ⌥↓ ↑ and ⌥↩ on a Mac).
 - **Messages from the nodes** appear as notices: posts Load Images left out, or a search where nothing stands out.
 - **Check tags**, in the toolbox above a selected prompt node.
 - **BooruLab's jobs**, in the bottom panel, each with how far it is and a Cancel button.

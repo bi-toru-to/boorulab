@@ -116,12 +116,16 @@ def check_space(plan: pl.DataFrame, dest: str | os.PathLike[str]) -> None:
         )
     needed = known - present
     if needed > free:
+        words = {"needed": size_text(needed), "free": size_text(free), "dest": dest}
         raise NotEnoughSpaceError(
             msg(
+                "not enough space for this save: those of the files still to fetch with a known size need {needed}, and {free} is free at {dest}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)",
+                **words,
+            )
+            if plan["expected_size"].null_count()
+            else msg(
                 "not enough space for this save: the files still to fetch need {needed}, and {free} is free at {dest}; free some space, choose another folder, or turn off “Check free disk space first” (check_free_space)",
-                needed=size_text(needed),
-                free=size_text(free),
-                dest=dest,
+                **words,
             ),
             needed=needed,
             free=free,

@@ -129,6 +129,29 @@ test("the key: a dialog has it, but for a command that says what it does over on
   assert.deepEqual(did, ["over", "run"]);
 });
 
+test("a text field keeps its own redo and, on a Mac, what Option types", async () => {
+  const { installShortcuts } = await import("../../boorulab/gui/static/js/core/menu.js");
+  let press;
+  const did = [];
+  globalThis.document = { querySelector: () => null, addEventListener: (_, fn) => { press = fn; } };
+  const keys = ["Ctrl+Shift+Z", "Alt+1", "Ctrl+Alt+B"];
+  installShortcuts({ keymap: () => ({ byKey: new Map(keys.map((key) => [key, { command: key }])) }),
+    command: (id) => ({ id, run: () => did.push(id) }) });
+  const send = (event, typing) => press({ target: { closest: () => (typing ? {} : null) }, preventDefault() {}, ...event });
+  const events = [{ key: "Z", code: "KeyZ", keyCode: 90, metaKey: true, shiftKey: true },
+    { key: "¡", code: "Digit1", keyCode: 49, altKey: true }, { key: "∫", code: "KeyB", keyCode: 66, metaKey: true, altKey: true }];
+  const before = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", { value: { platform: "MacIntel" }, configurable: true });
+  try {
+    for (const event of events) send(event, true);
+    assert.deepEqual(did.splice(0), ["Ctrl+Alt+B"]);
+    for (const event of events) send(event, false);
+    assert.deepEqual(did, keys);
+  } finally {
+    if (before) Object.defineProperty(globalThis, "navigator", before); else delete globalThis.navigator;
+  }
+});
+
 test("pressed twice, the second waits for the first, and one that fails stops nothing", async () => {
   const { app, did } = open("collections");
   let finish;

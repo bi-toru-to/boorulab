@@ -69,7 +69,7 @@ def test_two_sites_are_measured_each_picture_once_as_their_count_counts_them(svc
     assert out["posts"] == counted(svc, "two")["combined"] == 5
     assert out["sites"] == {"one": 4, "two": 1}  # C and D are the first site's posts
     assert out["apart"] is False
-    assert out["bytes"] == 5 * SIZE
+    assert (out["bytes"], out["unsized"]) == (5 * SIZE, 0)
     # The sites name their ratings differently: each says whose it is.
     assert out["ratings"] == [
         {"name": "safe (one)", "count": 4},
