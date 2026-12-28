@@ -28,6 +28,8 @@ What changed in each release of BooruLab, and what you need to do about it, newe
 - In a ComfyUI started with `--offline` (or `--disable-api-nodes`, its older name),
   BooruLab's sidebar tab stayed empty. It now says that ComfyUI's page can't show the app
   then, and has a button that opens it in a browser tab.
+- After you closed ComfyUI's bottom panel on BooruLab's tab and opened it again, the tab
+  stayed empty. It now shows the jobs every time.
 - A key you gave to an extension's command no longer stays taken while the extension is off.
 - A site that gives no file sizes, such as Safebooru, is said to give none. The plan of a
   save from it said "up to 0 B" in the app and "0.0 MB" in a terminal, and Stats said

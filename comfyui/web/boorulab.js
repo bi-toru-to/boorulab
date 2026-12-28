@@ -472,18 +472,18 @@ function renderJobs(panel) {
   const list = document.createElement("div");
   panel.replaceChildren(list);
   const draw = async () => {
-    if (!panel.isConnected) return;
     let jobs;
     try { jobs = await request("/boorulab/call/jobs", {}); } catch (err) {
       list.replaceChildren(el("p", "boorulab-jobs-empty", err.message));
-      setTimeout(draw, 5000);
+      setTimeout(again, 5000);
       return;
     }
     list.replaceChildren(...(jobs.length ? jobs.slice(0, 30).map(jobRow) : [el("p", "boorulab-jobs-empty",
       "No BooruLab jobs yet: saves, fetches and the files nodes load appear here.")]));
-    setTimeout(draw, jobs.some(isActive) ? 1500 : 5000);
+    setTimeout(again, jobs.some(isActive) ? 1500 : 5000);
   };
-  draw();
+  const again = () => { if (panel.isConnected) draw(); }; // until ComfyUI closes the panel
+  draw(); // not again(): when the panel opens on this tab, it is handed over before it is in the page
 }
 
 function jobRow(job) {

@@ -1,14 +1,15 @@
 // BooruLab's tab in ComfyUI's sidebar: the app in a frame, or, where ComfyUI's page may not show
-// it (--offline), why not, and a button that opens it in a browser tab. This runs the pack's own
-// page script, with stand-ins for ComfyUI's page.
+// it (--offline), why not, and a button that opens it in a browser tab. And its jobs, in the bottom
+// panel. This runs the pack's own page script, with stand-ins for ComfyUI's page.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
+import { setImmediate } from "node:timers";
 
 class FakeNode extends EventTarget {
   constructor(tag) {
     super();
-    Object.assign(this, { tag, children: [], className: "", textContent: "", isConnected: true, classList: { add() {} } });
+    Object.assign(this, { tag, children: [], className: "", textContent: "", isConnected: true, dataset: {}, classList: { add() {} } });
   }
   append(...nodes) { this.children.push(...nodes.map((n) => (typeof n === "string" ? Object.assign(new FakeNode("#text"), { textContent: n }) : n))); }
   replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
@@ -40,7 +41,7 @@ registerHooks({ resolve: (name, context, next) => {
 await import("../../comfyui/web/boorulab.js");
 extension.setup();
 
-const settled = () => new Promise((done) => { setTimeout(done); });
+const settled = () => new Promise((done) => { setImmediate(done); });
 /** A browser's tab; `now` is what had been asked of ComfyUI when it was opened. */
 function open(url) {
   const it = { url, now: asked.length, document: { body: new FakeNode("body") }, close: () => { it.url = "closed"; },
@@ -134,4 +135,26 @@ test("a BooruLab that can't start says why, and tries again", async () => {
   assert.equal(layer.text, "Starting BooruLab…");
   await settled();
   assert.ok(layer.find("iframe"));
+});
+
+test("the jobs panel fills each time it is opened, keeps up, and asks no more once it is closed", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const later = async (ms) => { t.mock.timers.tick(ms); await settled(); };
+  const job = { id: 1, title: "Save 40 posts", state: "running" };
+  asked = []; answer = [job];
+  // As ComfyUI does when the bottom panel opens on this tab: handed over first, put in the page then.
+  const panel = Object.assign(new FakeNode("div"), { isConnected: false });
+  extension.bottomPanelTabs.find((it) => it.id === "boorulab-jobs").render(panel);
+  panel.isConnected = true;
+  await settled();
+  assert.equal(panel.text, "Save 40 postsrunning [Cancel]");
+  answer = { ok: false, message: "BooruLab stopped" };
+  await later(1500);
+  assert.equal(panel.text, "BooruLab stopped");
+  answer = [{ ...job, state: "done" }];
+  await later(5000);
+  assert.equal(panel.text, "Save 40 postsdone");
+  panel.isConnected = false;
+  await later(5000);
+  assert.equal(asked.length, 3);
 });
