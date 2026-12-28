@@ -19,7 +19,7 @@ multidict==7.1.0
 numpy==2.5.3
 polars==2.1.0
 polars-runtime-32==2.1.0
-propcache==0.5.2
+propcache==0.5.4
 pycparser==3.11
 pydantic==2.13.5
 pydantic_core==2.46.5
