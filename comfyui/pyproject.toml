@@ -4,7 +4,7 @@
 [project]
 name = "comfyui-boorulab"
 description = "Booru posts in your workflows: search a local catalogue or a site's API, load the pictures, turn their tags into prompts, check a prompt against a site's tags, save collections into tagged folders."
-version = "0.1.0"
+version = "0.1.1"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
 dependencies = []

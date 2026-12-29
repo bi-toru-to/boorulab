@@ -209,4 +209,4 @@ Ask the person who gave you the kit. A question about what an entry means can al
 BooruLab's [issue tracker](https://github.com/bi-toru-to/boorulab/issues): name the entry's
 key and the language.
 
-Checked against BooruLab 0.1.0 by bi-toru-to.
+Checked against BooruLab 0.1.1 by bi-toru-to.

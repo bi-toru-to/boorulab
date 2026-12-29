@@ -215,4 +215,4 @@ A question that is not about a security problem goes to the
 [issue tracker](https://github.com/bi-toru-to/boorulab/issues), as the README's
 [Problems and questions](README.md#problems-and-questions) says.
 
-Checked against BooruLab 0.1.0 by bi-toru-to.
+Checked against BooruLab 0.1.1 by bi-toru-to.

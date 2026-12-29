@@ -63,4 +63,4 @@ confirmation.
 For more, see `boorulab --help`, and `boorulab query --help` for the command line's own
 queries, explanations and exports.
 
-Checked against BooruLab 0.1.0 by bi-toru-to.
+Checked against BooruLab 0.1.1 by bi-toru-to.

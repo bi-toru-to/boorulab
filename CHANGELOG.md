@@ -2,9 +2,9 @@
 
 What changed in each release of BooruLab, and what you need to do about it, newest first.
 
-**Versions:** [0.1.1 (not released yet)](#011-not-released-yet) · [0.1.0 (2026-12-23)](#010-2026-12-23)
+**Versions:** [0.1.1 (2026-12-29)](#011-2026-12-29) · [0.1.0 (2026-12-23)](#010-2026-12-23)
 
-## 0.1.1 (not released yet)
+## 0.1.1 (2026-12-29)
 
 - Reading the posts for a database stays close to `--memory` on a Mac. A build of e621's
   whole export peaked at 8.2 GB on a budget of 3 GB, and now peaks at 2.6 GB in the same
@@ -159,4 +159,4 @@ Report a problem or ask for a feature in the project's
 [issue tracker](https://github.com/bi-toru-to/boorulab/issues). Report a security problem
 privately, as [SECURITY.md](SECURITY.md) says.
 
-Checked against BooruLab 0.1.0 by bi-toru-to.
+Checked against BooruLab 0.1.1 by bi-toru-to.
