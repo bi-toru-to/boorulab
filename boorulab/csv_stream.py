@@ -8,7 +8,7 @@ BooruLab export in CSV use it.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Callable, Iterable, Iterator, Sequence
+from typing import Callable, Generator, Iterable, Iterator, Sequence
 
 import polars as pl
 
@@ -32,7 +32,7 @@ def iter_csv_batches(
     cancel: Cancellation = NEVER_CANCELLED,
     on_progress: Callable[[int, int], None] | None = None,
     on_resize: Callable[[str], None] | None = None,
-) -> Iterator[pl.DataFrame]:
+) -> Generator[pl.DataFrame, None, None]:
     """Stream a CSV into small text DataFrames, using constant memory.
 
     Polars' own CSV reader cannot stream this file. A CSV whose quoted fields contain

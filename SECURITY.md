@@ -116,11 +116,13 @@ sends you that starts a program or writes elsewhere. What stops it:
   compared whole), and holds no login or password.
 - Unknown fields refused.
 
-**Extensions.** What an attacker might try: code you installed does what code can. What
-stops it:
+**Extensions and site modules.** What an attacker might try: code you installed does what
+code can. What stops it:
 
 - Only from the folders and packages you install.
-- Listed in Settings, each can be turned off.
+- Extensions are listed in Settings, where each can be turned off, and
+  `boorulab --no-extensions` starts without any. A site module, a `.py` file in the sites
+  folder, has no such switch: move the file out to run without it.
 - One that fails is reported and skipped.
 
 **The command line and environment.** Yours: what you type and set is trusted.

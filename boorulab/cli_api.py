@@ -118,13 +118,17 @@ def _say_where_the_key_goes(site: Site) -> None:
 
 def _cmd_auth_show(args: argparse.Namespace) -> int:
     from .credentials import credential_status
+    from .errors import BooruLabError
     from .sites import get_site, listed_sites
 
-    names = (
-        [get_site(args.site).name]
-        if args.site
-        else [s.name for s in listed_sites() if s.api is not None]
-    )
+    try:
+        names = (
+            [get_site(args.site).name]
+            if args.site
+            else [s.name for s in listed_sites() if s.api is not None]
+        )
+    except BooruLabError as exc:
+        return _fail(exc)
     rows = {name: credential_status(name) for name in names}
     for name, sources in rows.items():
         # Found is not sent: a key held to another address is refused by the client.
@@ -146,8 +150,14 @@ def _cmd_auth_show(args: argparse.Namespace) -> int:
         )
         if used and used["not_sent"]:
             print(f"  warning: {used['not_sent']}")
+        if used and used["source"] == "file" and any(r["unreadable"] for r in sources):
+            print(
+                "  note: if the keychain holds an older key, that one is used first once it "
+                f"opens: remove it then with 'boorulab auth clear {name}', and store this one again"
+            )
         for row in sources:
             state = "set" if row["set"] else ("only half set" if row["partial"] else "-")
+            state = "unreadable" if row["unreadable"] else state
             print(f"  {row['source']:<12} {state:<14} {row['where']}")
     return 0
 
@@ -170,10 +180,14 @@ def _not_sent(site: Site) -> str:
 
 def _cmd_auth_clear(args: argparse.Namespace) -> int:
     from .credentials import clear_credentials, env_names
+    from .errors import BooruLabError
     from .sites import get_site
 
-    site = get_site(args.site)
-    removed = clear_credentials(site.name)
+    try:
+        site = get_site(args.site)
+        removed = clear_credentials(site.name)
+    except BooruLabError as exc:
+        return _fail(exc)
     print(f"removed from: {', '.join(removed)}" if removed else f"nothing stored for {site.name}")
     login, key = env_names(site.name)
     print(f"(environment variables {login} and {key}, if set, are yours to unset)")

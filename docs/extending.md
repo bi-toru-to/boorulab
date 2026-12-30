@@ -168,7 +168,7 @@ README, [Making one](https://github.com/bi-toru-to/boorulab-extensions#making-on
 
 Every command runs with the extensions loaded, so a profile, a search flag or an operation an
 extension adds works from the command line too. `boorulab --no-extensions` runs without
-them.
+them, but still loads [site modules](reference/site-modules.md).
 
 `boorulab call` runs any operation by name, an extension's included, with JSON in and out.
 On its own it lists the operations, and `--schema` prints what one takes. `--root` names the

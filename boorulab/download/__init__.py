@@ -349,7 +349,9 @@ async def download_async(
             from .address import address_asker
 
             creds = find_credentials(site.name) if site.api_spec().keys else None
-            client = await stack.enter_async_context(ApiClient(site, creds, cancel=token))
+            client = await stack.enter_async_context(
+                ApiClient(site, creds, cancel=token, max_retry_after=opts.max_retry_after)
+            )
             if tables is None:
                 tables = getattr(getattr(posts, "workspace", None), "tables", None)
             ask = address_asker(site, client, frame, opts.cdn.variant, tables)

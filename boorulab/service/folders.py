@@ -12,11 +12,13 @@ from . import live as _live  # noqa: E402,F401
 from . import multi as _multi  # noqa: E402,F401
 from . import clients as _clients  # noqa: E402,F401
 
+from .. import site_waits
 from .liveposts import LIVE
 from typing import TYPE_CHECKING, Any
 from ._host import ServiceHost
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from ..options import DownloadOptions
     from ..sites.base import Site
     from .site_only import SiteOnly
 
@@ -60,7 +62,6 @@ class FileFolders(ServiceHost):
         limit = self.settings.load().thumbnail_cache_mb * MB
         if db.startswith(LIVE):
             from ..download import download
-            from ..workspace import thumbnail_options
 
             site = self.site(db)
             frame = self.live_posts_by_md5(site.name, md5s)
@@ -69,7 +70,7 @@ class FileFolders(ServiceHost):
                 report = download(
                     frame,
                     folder,
-                    options=thumbnail_options(site),
+                    options=_on_screen(site),
                     vocab=_site_only(site),
                     replaceable=True,  # the cache is BooruLab's own folder
                 )
@@ -78,7 +79,7 @@ class FileFolders(ServiceHost):
         ws = self.workspace(db)
         posts = ws.page(query_model(POST)(only_ids=tuple(md5s)), 0, len(md5s)).posts
         if posts.df.height:
-            ws.fetch_thumbnails(posts, cache_limit=limit)
+            ws.fetch_thumbnails(posts, options=_on_screen(ws.site), cache_limit=limit)
 
     def extensions_of(self, db: str | None) -> list[str]:
         """The file extensions a database holds, for a type picker; counted once. For a
@@ -97,6 +98,14 @@ class FileFolders(ServiceHost):
             )
             self._extensions_of[name] = sorted(frame["file_ext"].to_list())
         return self._extensions_of[name]
+
+
+def _on_screen(site: Site) -> DownloadOptions:
+    """How a page's thumbnails are fetched: a site that wants a long rest isn't waited for,
+    and the thumbnails are asked for again when they are next shown."""
+    from ..workspace import thumbnail_options
+
+    return thumbnail_options(site).model_copy(update={"max_retry_after": site_waits.WHILE_WATCHED})
 
 
 def _site_only(site: Site) -> SiteOnly:

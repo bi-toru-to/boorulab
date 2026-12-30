@@ -60,9 +60,9 @@ Under `download`: the Save dialog's file names and Downloading options.
 | `on_collision` | When two files get the same name | `suffix` | What to do when two posts render to the same name, which a template without {id} or {md5} can easily do. 'suffix' appends _<id> to every post in the clash, and 'error' refuses to plan the run. |
 | `clash_suffix` | When two sites' names meet, add | `_{database}` | When a batch searches several sites and two sites' files would get the same name: what each one gets before its extension. {database} is the database's name, {site} the site's own (e621); one of them is needed. '_{database}' makes 3_danbooru.png, '-from-{site}' 3-from-danbooru.png. |
 | `concurrency` | Concurrency | `32` | The most transfers at once. It is a ceiling rather than a fixed number, because it is lowered automatically while the server pushes back. Small files are limited by latency, so this is the main control on throughput. Measured on 200 files of ~220 KB: 16 gave 10.9 MB/s and 64 gave 18.1 MB/s. |
-| `adaptive_concurrency` | Slow down when the site is busy | `True` | Halve the number of transfers in flight on every 429 or 503, and recover one slot per stretch of clean responses. Turn off only to reproduce a fixed load: a 429 is then one of a file's tries, not waited out. |
+| `adaptive_concurrency` | Slow down when the site is busy | `True` | Halve the number of transfers in flight on every 429 or 503, and recover one slot per stretch of clean responses. Turn off only to reproduce a fixed load: a 429 is then one of a file's tries, and the save waits only if the site says for how long. |
 | `min_concurrency` | Fewest transfers when slowed down | `2` | How far adaptive_concurrency may reduce the ceiling. |
-| `max_retry_after` | Longest wait a site may ask for (seconds) | `120.0` | Cap on an obeyed Retry-After header, so a server answering 'come back tomorrow' cannot hang the run. A save also gives up on a site that has refused every request for this long with 'too many requests'. |
+| `max_retry_after` | Longest wait a site may ask for (seconds) | `120.0` | The longest a save waits when a site asks it to (a Retry-After header). When a site asks for longer, the save asks it for nothing more, or leaves out the one file it calls busy, and the next save into the folder fetches the rest. A save also gives up on a site that has refused every request for this long with 'too many requests'. |
 | `split_large_files` | Parts per large file | `8` | The most range requests to open within a single file, like aria2's -x. Above about a megabyte, a single connection limits throughput more than the link does, so a batch of a few large files is much faster when split. 1 turns splitting off. |
 | `min_split_size` | Smallest part of a split file | `262144` | Do not make a segment smaller than this, like aria2's -k. It stops a small file from being cut into pieces whose request overhead costs more than the parallel requests save. It is lower than aria2's 1 MB on purpose. In a realistic mixed batch, most of the bytes are in files between 0.5 and 2 MB, and a 1 MB floor would leave each of them on a single connection. Measured on 120 files averaging 1 MB, dropping the floor from 1 MB to 256 KB moved the median from 9.31s to 5.35s. |
 | `max_retries` | Retries | `4` | Attempts after the first before a post is called failed. Being told 'too many requests' (429) is not one of them: the save waits, unless this is 0. |
@@ -149,10 +149,10 @@ Under `reports`: what a save writes about itself.
 
 ## The folder's record
 
-Under `history`: what was saved where, so nothing is saved twice.
+Under `history`: what was saved into which folder, so a later save can leave it out.
 
 | Option | Title | Default | What it does |
 |---|---|---|---|
-| `enabled` | Write tag files | `True` | Record what each run selected and what landed, so the posts a run did not get are always one call away: history.unobtained(). |
+| `enabled` | Keep a record | `True` | Record what each run selected and what landed, so the posts a run did not get are always one call away: history.unobtained(). |
 | `name` | Name |  | The ledger's name. None uses the profile's name. |
 | `skip_obtained` | Skip obtained | `False` | Leave out posts an earlier run of this ledger already obtained. The downloader skips files it can see on disk anyway; this is for when it cannot: a resize that replaced the originals, or files moved elsewhere. |

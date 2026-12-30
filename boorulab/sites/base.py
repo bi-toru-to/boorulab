@@ -346,12 +346,18 @@ class Site(SiteNaming, BaseModel):
 
         Only the declarations that shape the tables count (:data:`BUILD_FIELDS`). A
         CDN rule, a tag attribute or the post page is read when a query runs, so
-        editing one does not make a database look out of date. Values left at their
-        defaults are left out, so a new optional setting in the library does not
-        change every site's hash.
+        editing one does not make a database look out of date. Nor does the ``kept`` of a
+        row rule count: it can refuse an export, and changes no table built from one.
+        Values left at their defaults are left out, so a new optional setting in the
+        library does not change every site's hash.
         """
         text = json.dumps(
-            self.model_dump(mode="json", include=set(BUILD_FIELDS), exclude_defaults=True),
+            self.model_dump(
+                mode="json",
+                include=set(BUILD_FIELDS),
+                exclude={"exports": {t: {"drop_rows": {"kept"}} for t in TABLE_NAMES}},
+                exclude_defaults=True,
+            ),
             sort_keys=True,
         )
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]

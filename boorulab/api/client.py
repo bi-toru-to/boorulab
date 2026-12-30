@@ -2,9 +2,10 @@
 
 One request at a time, never faster than the site's own rate (:attr:`ApiSpec.rate`, a
 ceiling a caller may lower and never raise); ``Retry-After`` obeyed when a server sends
-it, exponential backoff when it does not; a user agent that names the library and, with
-an account, the user -- as e621 and Danbooru require. Every failure becomes an
-:class:`~boorulab.errors.ApiError` whose message has had the key and login removed.
+it, by every client in the process (:mod:`boorulab.site_waits`), and exponential backoff
+when it does not; a user agent that names the library and, with an account, the user --
+as e621 and Danbooru require. Every failure becomes an :class:`~boorulab.errors.ApiError`
+whose message has had the key and login removed.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ import time
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, Mapping
 
+from .. import site_waits
 from ..credentials import NO_REDACTION, Credentials, Redactor, api_host
 from ..errors import ApiError, AuthError, BooruLabError, ConfigError, SearchTooLongError
 from ..events import NEVER_CANCELLED, Cancellation, Note, NullReporter, Reporter
@@ -112,11 +114,33 @@ def library_version() -> str:
     return __version__
 
 
+class _HeldError(Exception):
+    """The next request would go to a host that asked for none yet: a redirect led there,
+    or another client was told so in the last moment. Nothing was sent to it."""
+
+    def __init__(self, held: site_waits.Held) -> None:
+        super().__init__(f"{held.status}")
+        self.held = held
+
+
+async def _not_while_held(request: Any, handler: Any) -> Any:
+    """The session's last look before each request leaves, those a redirect makes included,
+    which :meth:`ApiClient.request` does not see."""
+    held = site_waits.left(request.url)
+    if held.seconds:
+        raise _HeldError(held)
+    return await handler(request)
+
+
 class ApiClient:
     """One site's API. Use as ``async with ApiClient(site, creds) as client:``.
 
     ``requests`` counts every HTTP request made, retries included, which is what a
     site's rate limit counts too.
+
+    ``max_retry_after`` is the longest wait, in seconds, a site may ask for with
+    ``Retry-After``. A shorter one is waited out. A longer one ends the request with an
+    error that says until when, and nothing is asked before then.
     """
 
     def __init__(
@@ -185,6 +209,7 @@ class ApiClient:
             self._session = aiohttp.ClientSession(
                 timeout=aiohttp.ClientTimeout(total=self.timeout),
                 headers={"Accept": "application/json"},
+                middlewares=(_not_while_held,),
             )
         return self
 
@@ -254,6 +279,48 @@ class ApiClient:
             await asyncio.sleep(due)
         self._last = time.monotonic()
 
+    async def _turn(self, url: Any, endpoint: str) -> None:
+        """Wait until ``url`` may be asked: once its host's ``Retry-After`` is over, whichever
+        client was given it, and then at the site's pace. Raises the error of a host that
+        asked for longer than this client waits."""
+        while True:
+            self.cancel.check()
+            held = site_waits.left(url)
+            if held.seconds:
+                await self._wait_out(held, endpoint)
+            await self._pace()
+            # Another client may have been told to wait while this one waited its turn.
+            if not site_waits.left(url).seconds:
+                return
+
+    def _heed(self, url: Any, status: int, retry_after: float, endpoint: str) -> None:
+        """Remember what ``url``'s host asked for with ``Retry-After``, for every client of
+        this process. Raises when it is longer than this one waits, whichever attempt it
+        was: the next would come too early."""
+        if status in site_waits.HOLDING:
+            site_waits.hold(url, retry_after, status)
+        if retry_after > self.max_retry_after:
+            raise self._told_to_wait(retry_after, status, endpoint)
+
+    async def _wait_out(self, held: site_waits.Held, endpoint: str) -> None:
+        if held.seconds > self.max_retry_after:
+            raise self._told_to_wait(held.seconds, held.status, endpoint)
+        await self._sleep(held.seconds, f"{held.status} from {endpoint}")
+
+    def _told_to_wait(self, seconds: float, status: int, endpoint: str) -> ApiError:
+        """The error for a site that asked for a longer wait than this client's longest."""
+        return ApiError(
+            msg(
+                "{name} asked for no more requests until {when} ({status}): try again after that",
+                name=self.site.title or self.site.name,
+                when=site_waits.clock(seconds),
+                status=status,
+            ),
+            site=self.site.name,
+            status=status,
+            endpoint=endpoint,
+        )
+
     def _backoff(self, attempt: int) -> float:
         delay = min(self.backoff_max, self.backoff_base * (2**attempt))
         # Jittered by a quarter either way, so clients that failed together do not
@@ -294,7 +361,7 @@ class ApiClient:
         """
         from yarl import URL
 
-        from ..download import parse_retry_after
+        from ..download.files import asked_wait
 
         method = method.upper()
         sends = body is not None or form is not None
@@ -335,8 +402,7 @@ class ApiClient:
         url = target.update_query(query)
         last = ""
         for attempt in range(self.max_retries + 1):
-            self.cancel.check()
-            await self._pace()
+            await self._turn(url, endpoint)
             self.requests += 1
             try:
                 async with self._session.request(
@@ -345,9 +411,14 @@ class ApiClient:
                     status = response.status
                     kind = (response.headers.get("Content-Type") or "").lower()
                     answer = await response.read()
-                    retry_after = parse_retry_after(response.headers.get("Retry-After"))
+                    retry_after = asked_wait(response.headers)
+                    answered = response.url  # where a redirect led, if one did
             except asyncio.CancelledError:
                 raise
+            except _HeldError as exc:
+                last = f"{exc.held.status}"
+                await self._wait_out(exc.held, endpoint)
+                continue
             except Exception as exc:  # noqa: BLE001 -- the network, classified below
                 last = self.redact(f"{type(exc).__name__}: {exc}")
                 if attempt < self.max_retries:
@@ -358,10 +429,13 @@ class ApiClient:
                     site=self.site.name,
                     endpoint=endpoint,
                 ) from None
+            if retry_after and status in _RETRY:
+                self._heed(answered, status, retry_after, endpoint)
             if status in _RETRY and attempt < self.max_retries:
-                wait = min(
-                    retry_after if retry_after is not None else self._backoff(attempt),
-                    self.max_retry_after,
+                wait = (
+                    retry_after
+                    if retry_after is not None
+                    else min(self._backoff(attempt), self.max_retry_after)
                 )
                 await self._sleep(wait, f"{status} from {endpoint}")
                 last = f"{status}"

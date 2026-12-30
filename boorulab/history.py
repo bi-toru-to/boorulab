@@ -14,19 +14,30 @@ landed on disk, and ``unobtained()`` is the difference -- the retry list.
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 from datetime import datetime, timezone
+from io import BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Iterable, Sequence
+from typing import TYPE_CHECKING, Any, Iterable, Iterator, Sequence
 
 import polars as pl
 
-from .paths import ensure_dirs
+from .paths import ensure_dirs, retry_while_blocked, write_parquet_atomic
 from . import formats
-from .errors import ConfigError, UsageError
+from .errors import ConfigError, StateError, UsageError
+from .file_lock import LockTimeoutError, locked
 from .i18n import msg
 
 #: A ledger's format, in its parquet metadata (see :mod:`boorulab.formats`).
 LEDGER_FORMAT = 1
+
+#: The lock file beside the ledgers, one for all of a folder's, held while one is changed.
+#: It stays there, empty: see :func:`boorulab.file_lock.locked`.
+LOCK_NAME = ".lock"
+
+#: How many seconds a change waits for another to end. One takes milliseconds, or about a
+#: second in a ledger of millions of rows, so this long means something is stuck.
+LOCK_WAIT = 60.0
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from .collect import PostSet
@@ -63,9 +74,15 @@ class History:
     and only :meth:`forget` and :meth:`clear` remove them.
 
     Each name has its own file, so "nature" and "reference-sheets" keep separate
-    ledgers, and a recipe can carry its own. It is not safe to use from two threads
-    at once. The whole file is rewritten when rows are added, which is cheap because
-    it holds five narrow columns and no post data.
+    ledgers, and a recipe can carry its own. The whole file is rewritten when rows are
+    added, which is cheap because it holds five narrow columns and no post data.
+
+    It is safe to use from several threads and several programs at once. A change reads
+    the file, changes it and puts it back while holding the folder's lock file
+    (``.lock``), so another change waits for it, and neither undoes the other. Reading
+    takes no lock and makes no file: it sees the ledger as the last change left it. On a
+    disk without file locks, as some network drives are, changes go on without one, and
+    there only one program at a time should save.
     """
 
     def __init__(self, path: str | os.PathLike[str], name: str = "") -> None:
@@ -89,28 +106,37 @@ class History:
     def frame(self) -> pl.DataFrame:
         """Every row recorded, the oldest first. Each row has its post's md5 where any
         row of that post has one."""
-        if not self.path.exists():
-            return pl.DataFrame(schema=SCHEMA)
-        formats.check(
-            pl.read_parquet_metadata(self.path).get(formats.KEY), LEDGER_FORMAT, self.path
-        )
-        return _fill_md5(pl.read_parquet(self.path))
+        file = self._file()
+        return pl.DataFrame(schema=SCHEMA) if file is None else _fill_md5(pl.read_parquet(file))
 
     def ids_in(self, run: str, statuses: Iterable[str]) -> pl.Series:
         """The distinct ids recorded in ``run`` with one of ``statuses``. Only the
-        matching rows and the id column are read from the file. Every save asks this
+        matching rows and the id column are unpacked from the file. Every save asks this
         of its folder, and :meth:`frame` would hold the whole ledger with its md5s."""
-        if not self.path.exists():
+        file = self._file()
+        if file is None:
             return pl.Series("id", [], dtype=SCHEMA["id"])
-        formats.check(
-            pl.read_parquet_metadata(self.path).get(formats.KEY), LEDGER_FORMAT, self.path
-        )
         return (
-            pl.scan_parquet(self.path)
+            pl.scan_parquet(file)
             .filter((pl.col("run") == run) & pl.col("status").is_in(sorted(statuses)))
             .select(pl.col("id").unique())
             .collect()["id"]
         )
+
+    def _file(self) -> BytesIO | None:
+        """The ledger's file as it is at one moment, its format checked. None without one.
+
+        Read whole in one go (about 20 MB for a million rows), not left to polars by its
+        path: polars opens a path several times, and where a save replaced the file in
+        between it reads one ledger by the other's layout, and fails.
+        """
+        try:
+            file = BytesIO(retry_while_blocked(self.path.read_bytes))
+        except (FileNotFoundError, NotADirectoryError):
+            return None
+        formats.check(pl.read_parquet_metadata(file).get(formats.KEY), LEDGER_FORMAT, self.path)
+        file.seek(0)
+        return file
 
     def selected(self) -> list[int]:
         """Every post recorded, whatever became of it: what was wanted.
@@ -192,14 +218,15 @@ class History:
                 .otherwise(pl.col("status"))
                 .alias("status")
             )
-        stamp = datetime.now(timezone.utc).replace(tzinfo=None)
-        frame = frame.with_columns(
-            pl.lit(run, dtype=pl.String).alias("run"),
-            pl.lit(stamp, dtype=pl.Datetime("us")).alias("recorded_at"),
-        ).select(list(SCHEMA))
-
-        combined = pl.concat([self.frame(), frame]) if self.path.exists() else frame
-        self._write(_fill_md5(combined))
+        ensure_dirs(self.path.parent)
+        with self._changing():
+            # Stamped once it is this change's turn, so the rows' times are in their order.
+            stamp = datetime.now(timezone.utc).replace(tzinfo=None)
+            frame = frame.with_columns(
+                pl.lit(run, dtype=pl.String).alias("run"),
+                pl.lit(stamp, dtype=pl.Datetime("us")).alias("recorded_at"),
+            ).select(list(SCHEMA))
+            self._write(_fill_md5(pl.concat([self.frame(), frame])))
         return frame.height
 
     def finish(self, source: DownloadReport | pl.DataFrame, *, run: str = "") -> int:
@@ -213,22 +240,23 @@ class History:
         landed = _rows_from(source, None).filter(pl.col("status").is_in(sorted(ON_DISK)))
         if landed.is_empty() or not self.path.exists():
             return 0
-        frame = self.frame().with_row_index("_row")
-        latest = (
-            frame.filter((pl.col("run") == run) & (pl.col("status") == UNFINISHED))
-            .group_by("id")
-            .agg(pl.col("_row").max())
-            .join(landed.select("id", pl.col("status").alias("_real")), on="id")
-            .select("_row", "_real")
-        )
-        if latest.is_empty():
-            return 0
-        done = (
-            frame.join(latest, on="_row", how="left")
-            .with_columns(pl.coalesce("_real", "status").alias("status"))
-            .select(list(SCHEMA))
-        )
-        self._write(done)
+        with self._changing():
+            frame = self.frame().with_row_index("_row")
+            latest = (
+                frame.filter((pl.col("run") == run) & (pl.col("status") == UNFINISHED))
+                .group_by("id")
+                .agg(pl.col("_row").max())
+                .join(landed.select("id", pl.col("status").alias("_real")), on="id")
+                .select("_row", "_real")
+            )
+            if latest.is_empty():
+                return 0
+            done = (
+                frame.join(latest, on="_row", how="left")
+                .with_columns(pl.coalesce("_real", "status").alias("status"))
+                .select(list(SCHEMA))
+            )
+            self._write(done)
         return latest.height
 
     def forget(self, ids: Sequence[int] | None = None, *, run: str | None = None) -> int:
@@ -247,16 +275,18 @@ class History:
         """
         if ids is None and run is None:
             raise ConfigError(msg("name the posts or the run to forget"))
-        if ids is not None and not ids:
+        if (ids is not None and not ids) or not self.path.exists():
             return 0
-        frame = self.frame()
         drop = pl.lit(True)
         if ids is not None:
             drop = drop & pl.col("id").is_in(list(ids))
         if run is not None:
             drop = drop & (pl.col("run") == run)
-        kept = frame.filter(~drop)
-        self._write(kept)
+        with self._changing():
+            frame = self.frame()
+            kept = frame.filter(~drop)
+            if kept.height < frame.height:
+                self._write(kept)
         return frame.height - kept.height
 
     def relabel(self, run: str, to: str) -> int:
@@ -272,36 +302,52 @@ class History:
         """:meth:`relabel`, but for the rows in ``stay``."""
         if run == to or not self.path.exists():
             return 0
-        frame = self.frame()
-        moves = frame["run"] == run
-        if stay is not None and stay.height:
-            kept = set(stay.rows())
-            rows = frame.select("id", "recorded_at").iter_rows()
-            moves &= pl.Series([row not in kept for row in rows], dtype=pl.Boolean)
-        moved = int(moves.sum())
-        if moved:
-            self._write(
-                frame.with_columns(
-                    pl.when(moves)
-                    .then(pl.lit(to, dtype=pl.String))
-                    .otherwise(pl.col("run"))
-                    .alias("run")
+        kept = set() if stay is None else set(stay.rows())
+        with self._changing():
+            frame = self.frame()
+            moves = frame["run"] == run
+            if kept:
+                rows = frame.select("id", "recorded_at").iter_rows()
+                moves &= pl.Series([row not in kept for row in rows], dtype=pl.Boolean)
+            moved = int(moves.sum())
+            if moved:
+                self._write(
+                    frame.with_columns(
+                        pl.when(moves)
+                        .then(pl.lit(to, dtype=pl.String))
+                        .otherwise(pl.col("run"))
+                        .alias("run")
+                    )
                 )
-            )
         return moved
 
     def clear(self) -> None:
         """Delete the record's file. The saved files stay where they are."""
         if self.path.exists():
-            self.path.unlink()
+            with self._changing():
+                retry_while_blocked(lambda: self.path.unlink(missing_ok=True))
+
+    @contextmanager
+    def _changing(self) -> Iterator[None]:
+        """Hold the folder's lock, from before the ledger is read until it is replaced.
+        No method that takes it may call another that does."""
+        try:
+            with locked(self.path.with_name(LOCK_NAME), wait=LOCK_WAIT):
+                yield
+        except LockTimeoutError as exc:
+            raise StateError(
+                msg(
+                    "can't change the record {path}: another BooruLab is writing it, or another record in the same folder, and hasn't finished. Wait for it to finish, or close it, then try again",
+                    path=str(self.path),
+                )
+            ) from exc
 
     def _write(self, frame: pl.DataFrame) -> None:
-        ensure_dirs(self.path.parent)
-        # Sibling temp plus rename, so an interrupted write cannot leave a truncated
-        # ledger where a complete one used to be.
-        tmp = self.path.with_name(f"{self.path.name}.{os.getpid()}.tmp")
-        frame.write_parquet(tmp, compression="zstd", metadata={formats.KEY: str(LEDGER_FORMAT)})
-        os.replace(tmp, self.path)
+        """Put ``frame`` in the ledger's place, whole or not at all. Only while holding
+        the lock (:meth:`_changing`)."""
+        write_parquet_atomic(
+            frame, self.path, compression="zstd", metadata={formats.KEY: str(LEDGER_FORMAT)}
+        )
 
 
 def _fill_md5(frame: pl.DataFrame) -> pl.DataFrame:

@@ -40,6 +40,15 @@ else:
     keyring.set_keyring(fail.Keyring())
 
 
+@pytest.fixture(autouse=True)
+def _no_site_is_waiting():
+    """No stand-in site has asked for time yet. What one asked for is remembered for the
+    whole process, by host and port, and a later test's server may get the same port."""
+    from boorulab import site_waits
+
+    site_waits.clear()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _without_this_computers_extensions():
     """The commands find nothing installed, and have loaded what there is: nothing. A test

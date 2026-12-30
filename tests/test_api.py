@@ -30,6 +30,7 @@ from boorulab.credentials import (
     Credentials,
     Redactor,
     clear_credentials,
+    config_dir,
     credential_status,
     find_credentials,
     save_credentials,
@@ -198,6 +199,10 @@ def fake_keychain(monkeypatch, *, fail_delete: bool = False) -> dict:
 
     class FakeKeyring:
         @staticmethod
+        def get_keyring():
+            return FakeKeyring
+
+        @staticmethod
         def get_password(service, name):
             return store.get((service, name))
 
@@ -259,6 +264,435 @@ def test_a_keychain_that_keeps_the_older_key_stops_the_save(monkeypatch):
     assert "7777" not in str(caught.value)
     assert not credentials_file().exists()
     assert find_credentials("danbooru").api_key == "old-chain-key-6666"
+
+
+#: What a site's keychain entries may hold before a key is stored there.
+HELD = {
+    "a key": {
+        "login": "old_user",
+        "api_key": "old-key-1111",
+        "api_host": "https://old.example",
+    },
+    "a key without its address": {"login": "old_user", "api_key": "old-key-1111"},
+    "nothing": {},
+}
+STORED = {"login": "new_user", "api_key": "new-key-2222", "api_host": "https://new.example"}
+
+
+class Ended(BaseException):
+    """The program ended: no ``except Exception`` sees it."""
+
+
+class FailingKeychain:
+    """A keychain that fails the ``at``-th time it is used, or never (0): that one time, or
+    from then on (``stays``), as one that locks does. ``late``: once the change was made, as
+    Windows' can, which removes an entry from two places. ``then``: what it raises from then
+    on, such as one more Ctrl+C at its next question."""
+
+    def __init__(
+        self, entries, at=0, *, stays=True, late=False, error=RuntimeError, then=RuntimeError
+    ):
+        self.entries, self.at, self.stays, self.error = dict(entries), at, stays, error
+        self.late, self.then = late, then
+        self.uses = 0
+
+    def get_keyring(self):
+        return self
+
+    def _use(self, change) -> object:
+        self.uses += 1
+        locked = self.stays and self.at and self.uses > self.at
+        now = self.uses == self.at
+        done = None if locked or (now and not self.late) else change()
+        if now:
+            raise self.error("the keychain is locked")
+        if locked:
+            raise self.then("the keychain is still locked")
+        return done
+
+    def get_password(self, service, name):
+        return self._use(lambda: self.entries.get(name))
+
+    def set_password(self, service, name, value):
+        self._use(lambda: self.entries.__setitem__(name, value))
+
+    def delete_password(self, service, name):
+        self._use(lambda: self.entries.__delitem__(name))  # refuses what isn't there, as keyring
+
+
+def keychain_failing_at_each_use(monkeypatch, entries: dict, act, **how):
+    """Run ``act`` with a keychain that fails at its first use, then at its second, and so
+    on until it is not used often enough to fail: ``(keychain, what act raised)`` each time."""
+    import boorulab.credentials as credentials
+
+    for at in range(1, 50):
+        keychain = FailingKeychain(entries, at, **how)
+        monkeypatch.setattr(credentials, "_keyring", lambda keychain=keychain: keychain)
+        raised: BaseException | None = None
+        try:
+            act()
+        except (Exception, Ended) as error:  # noqa: BLE001 -- told apart by the test
+            raised = error
+        yield keychain, raised
+        if keychain.uses < at:
+            return
+    raise AssertionError("the keychain never stopped being used")
+
+
+@pytest.mark.parametrize("late", [False, True], ids=["before", "after the change"])
+@pytest.mark.parametrize("stays", [False, True], ids=["fails once", "stays locked"])
+@pytest.mark.parametrize("held", HELD.values(), ids=HELD)
+def test_a_keychain_that_fails_part_way_never_mixes_two_keys(monkeypatch, held, stays, late):
+    """A login beside another account's key is refused by the site, and a key beside another
+    address is sent to it. So whichever use of the keychain fails, it holds the older key
+    whole or none, and the error says which."""
+
+    def store():
+        save_credentials("testbooru", "new_user", "new-key-2222", host="https://new.example")
+
+    failures = 0
+    how = {"stays": stays, "late": late}
+    for keychain, raised in keychain_failing_at_each_use(monkeypatch, held, store, **how):
+        if raised is None:
+            assert keychain.entries == STORED
+            continue
+        failures += 1
+        assert isinstance(raised, ConfigError) and raised.field_path == ("store",)
+        assert "2222" not in str(raised) and "1111" not in str(raised)
+        if "unchanged" in str(raised):
+            assert keychain.entries == held
+        else:  # it can't be read any more, so nobody can tell which
+            assert stays and "may be gone" in str(raised)
+            assert "api_key" not in keychain.entries or keychain.entries in (held, STORED)
+    assert failures >= 5
+
+
+@pytest.mark.parametrize("held", HELD.values(), ids=HELD)
+def test_a_program_that_ends_while_storing_a_key_leaves_no_mixed_one(monkeypatch, caplog, held):
+    def store():
+        save_credentials("testbooru", "new_user", "new-key-2222", host="https://new.example")
+
+    for keychain, raised in keychain_failing_at_each_use(monkeypatch, held, store, error=Ended):
+        assert "api_key" not in keychain.entries or keychain.entries in (held, STORED)
+        # It only said "cancelled", whatever became of the key it held.
+        lost = raised and "api_key" in held and "api_key" not in keychain.entries
+        assert not lost or "may be gone" in caplog.text
+        assert "api_key" in held or not caplog.text
+        caplog.clear()
+
+
+@pytest.mark.parametrize("late", [False, True], ids=["before", "after the change"])
+@pytest.mark.parametrize("stays", [False, True], ids=["fails once", "stays locked"])
+@pytest.mark.parametrize("held", HELD.values(), ids=HELD)
+def test_a_key_moved_to_the_file_is_never_lost_on_the_way(monkeypatch, caplog, held, stays, late):
+    """The keychain's older key is taken out first, as it would be used before the file's.
+    Whichever use of the keychain fails, the new key is in the file, or it was refused and
+    the older one is where it was. One that locked in between lost the older key, stored no
+    new one, and was said to hold the older one still."""
+    from boorulab.credentials import credentials_file
+
+    def store():
+        save_credentials("testbooru", "new_user", "new-key-2222", store="file")
+
+    how = {"stays": stays, "late": late}
+    for keychain, raised in keychain_failing_at_each_use(monkeypatch, held, store, **how):
+        in_file = credentials_file().is_file()
+        keychain.at = 0  # it opens again
+        older = keychain.entries.get("login") and keychain.entries.get("api_key")
+        if raised is None:
+            assert in_file
+            # An older key that will be used first again was said to be there, perhaps.
+            assert not older or "used first once the keychain opens" in caplog.text
+        else:
+            assert isinstance(raised, ConfigError) and "holds an older key" in str(raised)
+            assert not in_file and keychain.entries == held
+        credentials_file().unlink(missing_ok=True)
+        caplog.clear()
+
+
+@pytest.mark.parametrize("held", HELD.values(), ids=HELD)
+def test_a_stop_while_a_key_moves_to_the_file_puts_the_older_one_back(monkeypatch, held):
+    """Ctrl+C at the keychain's own question, say."""
+    from boorulab.credentials import credentials_file
+
+    def store():
+        save_credentials("testbooru", "new_user", "new-key-2222", store="file")
+
+    how = {"stays": False, "error": Ended}
+    for keychain, raised in keychain_failing_at_each_use(monkeypatch, held, store, **how):
+        if raised is not None:
+            assert isinstance(raised, Ended) and keychain.entries == held
+            assert not credentials_file().exists()
+        credentials_file().unlink(missing_ok=True)
+
+
+@pytest.mark.parametrize("store", ["auto", "file"])
+@pytest.mark.parametrize("error", [RuntimeError, Ended], ids=["locks", "is stopped"])
+def test_a_stop_while_the_older_key_goes_back_is_said(monkeypatch, caplog, store, error):
+    """Ctrl+C once more, say, at the keychain's next question. The older key was gone by
+    then, and all that was said was "cancelled"."""
+    from boorulab.credentials import credentials_file
+
+    def save():
+        save_credentials("testbooru", "new_user", "new-key-2222", store=store)
+
+    held, lost = HELD["a key"], 0
+    how = {"error": error, "then": Ended}
+    for keychain, raised in keychain_failing_at_each_use(monkeypatch, held, save, **how):
+        if raised is not None and keychain.entries != held:
+            lost += 1
+            assert "may be gone" in f"{raised} {caplog.text}"
+        credentials_file().unlink(missing_ok=True)
+        caplog.clear()
+    assert lost  # or this tried nothing
+
+
+class TwoKeychains:
+    """Two at once, as keyring has them on a desktop with KWallet beside the Secret Service:
+    its chainer reads an entry from the first that has it, and writes and deletes in the
+    first only."""
+
+    def __init__(self, first: dict, second: dict) -> None:
+        self.backends = [FailingKeychain(first), FailingKeychain(second)]
+
+    def get_keyring(self):
+        return self
+
+    def get_password(self, service, name):
+        found = (chain.get_password(service, name) for chain in self.backends)
+        return next((value for value in found if value is not None), None)
+
+    def set_password(self, service, name, value):
+        self.backends[0].set_password(service, name, value)
+
+    def delete_password(self, service, name):
+        self.backends[0].delete_password(service, name)
+
+
+def two_keychains(monkeypatch, first: dict, second: dict) -> TwoKeychains:
+    keychains = TwoKeychains(first, second)
+    monkeypatch.setattr("boorulab.credentials._keyring", lambda: keychains)
+    return keychains
+
+
+#: What the first of two keychains may hold; the second has ``HELD["a key"]``.
+FIRST = {"login": "first_user", "api_key": "first-key-3333", "api_host": "https://first.example"}
+
+
+@pytest.mark.parametrize("first", [{}, FIRST], ids=["in the second", "in both"])
+def test_a_key_in_the_second_of_two_keychains_is_replaced_or_removed(monkeypatch, first):
+    """A key could not be stored any more: the older one was read from the second keychain
+    and could not be deleted from the first."""
+    held = HELD["a key"]
+
+    two_keychains(monkeypatch, first, held)
+    save_credentials("testbooru", "new_user", "new-key-2222", host="https://new.example")
+    found = find_credentials("testbooru")
+    assert (found.source, found.login, found.api_key) == ("keychain", "new_user", "new-key-2222")
+    assert len(clear_credentials("testbooru")) == 1
+    assert find_credentials("testbooru") is None
+
+    keychains = two_keychains(monkeypatch, first, held)
+    save_credentials("testbooru", "new_user", "new-key-2222", store="file")
+    assert find_credentials("testbooru").source == "file"
+    assert [keychain.entries for keychain in keychains.backends] == [{}, {}]
+
+
+@pytest.mark.parametrize("error", [RuntimeError, Ended], ids=["fails", "stopped"])
+@pytest.mark.parametrize("stays", [False, True], ids=["once", "stays locked"])
+@pytest.mark.parametrize("which", [0, 1], ids=["the first", "the second"])
+@pytest.mark.parametrize("act", ["set", "set in the file", "clear"])
+def test_two_keychains_never_mix_two_accounts(monkeypatch, caplog, act, which, stays, error):
+    """Each entry was looked up by itself, wherever it was. So once one of them failed
+    part-way, the first keychain's login came back beside the second's key."""
+    from boorulab.credentials import credentials_file
+
+    accounts = {None: None}
+    for held in (FIRST, HELD["a key"], STORED):
+        accounts[held["login"]] = (held["api_key"], held["api_host"])
+
+    def run(first: dict, second: dict, at: int) -> bool:
+        """Whether the keychain was used often enough to fail."""
+        failing = two_keychains(monkeypatch, first, second).backends[which]
+        failing.at, failing.stays, failing.error = at, stays, error
+        raised: BaseException | None = None
+        try:
+            if act == "clear":
+                clear_credentials("testbooru")
+            else:
+                store = "file" if "file" in act else "auto"
+                host = STORED["api_host"]
+                save_credentials("testbooru", "new_user", "new-key-2222", store=store, host=host)
+        except (ConfigError, Ended) as exc:
+            raised = exc
+        failed = failing.uses >= at
+        failing.at = 0  # it opens again
+
+        found = find_credentials("testbooru")
+        login = found and found.login
+        assert (found and (found.api_key, found.host)) == accounts[login]
+        said = f"{raised} {caplog.text}"
+        if raised is None:
+            wanted = None if act == "clear" else "new_user"
+            assert login == wanted or "used first once the keychain opens" in said
+        elif act != "clear":
+            assert login == (first or second).get("login") or "may be gone" in said
+        credentials_file().unlink(missing_ok=True)
+        caplog.clear()
+        return failed
+
+    for first in ({}, FIRST):
+        for second in ({}, HELD["a key"]):
+            assert any(not run(first, second, at) for at in range(1, 50))
+
+
+def test_the_second_keychain_is_left_alone_while_the_first_takes_the_key(monkeypatch):
+    """One that is locked, and empty at that, cost the first its key: it was asked once the
+    older key had been deleted, and from then on nothing could be put back."""
+    keychains = two_keychains(monkeypatch, FIRST, {})
+    keychains.backends[1].at = 1
+    save_credentials("testbooru", "new_user", "new-key-2222", host="https://new.example")
+    assert [keychain.entries for keychain in keychains.backends] == [STORED, {}]
+    assert keychains.backends[1].uses == 0
+
+
+def test_each_keychain_gets_its_key_back_whatever_happens_to_the_other(monkeypatch, caplog):
+    """A key moves to the file. Ctrl+C at the second keychain's question, and once more while
+    the first one's key goes back, left the second without its own."""
+    from boorulab.credentials import credentials_file
+
+    for at in range(1, 16):
+        for once_more in range(1, 16):
+            keychains = two_keychains(monkeypatch, FIRST, HELD["a key"])
+            first, second = keychains.backends
+            for keychain, use in ((first, once_more), (second, at)):
+                keychain.at, keychain.stays, keychain.error = use, False, Ended
+            stopped = False
+            try:
+                save_credentials("testbooru", "new_user", "new-key-2222", store="file")
+            except Ended:
+                stopped = True
+            if stopped:
+                assert second.entries == HELD["a key"]
+                assert first.entries == FIRST or "may be gone" in caplog.text
+            credentials_file().unlink(missing_ok=True)
+            caplog.clear()
+
+
+def test_a_keychain_that_only_reads_is_passed_over(monkeypatch):
+    """keyring has such ones, for a company's package index say, and passes over them too."""
+
+    def refuse(service, name, value):
+        raise NotImplementedError
+
+    keychains = two_keychains(monkeypatch, {}, HELD["a key"])
+    monkeypatch.setattr(keychains.backends[0], "set_password", refuse)
+    save_credentials("testbooru", "new_user", "new-key-2222", host="https://new.example")
+    assert keychains.backends[1].entries == STORED
+
+    keychains = two_keychains(monkeypatch, {}, {})
+    for keychain in keychains.backends:
+        monkeypatch.setattr(keychain, "set_password", refuse)
+    with pytest.raises(ConfigError, match="could not store .* is unchanged"):
+        save_credentials("testbooru", "new_user", "new-key-2222")
+
+
+@pytest.mark.parametrize("stays", [False, True], ids=["fails once", "stays locked"])
+def test_removing_a_key_from_a_locked_keychain_is_never_said_to_be_done(monkeypatch, stays):
+    """It said "nothing stored" while the keychain still held the key."""
+    from boorulab.credentials import credentials_file
+
+    held = HELD["a key"]
+
+    def remove():
+        assert clear_credentials("testbooru") == ["the system keychain (boorulab:testbooru)"]
+
+    for keychain, raised in keychain_failing_at_each_use(monkeypatch, held, remove, stays=stays):
+        if raised is None:
+            assert keychain.entries == {}
+            continue
+        assert isinstance(raised, ConfigError) and "unlock the keychain" in str(raised)
+
+    # The plain-text copy goes all the same, and the error says that it did.
+    monkeypatch.setattr("boorulab.credentials._keyring", lambda: None)
+    save_credentials("testbooru", "file_user", "file-key-3333", store="file")
+    monkeypatch.setattr("boorulab.credentials._keyring", lambda: FailingKeychain(held, 1))
+    with pytest.raises(ConfigError, match="was removed from .*credentials.toml.* unlock"):
+        clear_credentials("testbooru")
+    assert "file-key-3333" not in credentials_file().read_text(encoding="utf-8")
+
+
+def test_a_locked_keychain_is_said_wherever_keys_are_shown_or_stored(monkeypatch, capsys):
+    from boorulab.__main__ import main
+    from boorulab.service import Service, ServiceError
+
+    keychain = FailingKeychain(HELD["a key"], 1)
+    monkeypatch.setattr("boorulab.credentials._keyring", lambda: keychain)
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": "typed-key-4444")
+
+    assert main(["auth", "set", "e621", "--login", "someone"]) == 2
+    said = capsys.readouterr()
+    assert "error: the system keychain could not store the key for e621" in said.err
+    assert "stored for" not in said.out and "4444" not in said.out + said.err
+    assert main(["auth", "clear", "e621"]) == 2
+    said = capsys.readouterr()
+    assert "error:" in said.err and "nothing stored" not in said.out
+    assert main(["auth", "show", "e621"]) == 0
+    assert "boorulab:e621 (unreadable: RuntimeError)" in capsys.readouterr().out
+
+    # The file is there for whoever has no keychain that opens. An older key the
+    # keychain may hold comes first again once it opens, so that is said.
+    assert main(["auth", "set", "e621", "--login", "someone", "--store", "file"]) == 0
+    assert "auth clear e621" in capsys.readouterr().err
+    assert find_credentials("e621").api_key == "typed-key-4444"
+    assert main(["auth", "show", "e621"]) == 0
+    assert "if the keychain holds an older key" in capsys.readouterr().out
+
+    svc = Service(config_dir=config_dir())
+    try:
+        row = next(s for s in svc.call("sites", {}) if s["name"] == "e621")
+        assert [a["source"] for a in row["accounts"] if a["unreadable"]] == ["keychain"]
+        for name, args in (
+            ("account_set", {"site": "e621", "login": "someone", "api_key": "app-key-5555"}),
+            ("account_clear", {"site": "e621"}),
+        ):
+            with pytest.raises(ServiceError, match="unlock the keychain"):
+                svc.call(name, args)
+    finally:
+        svc.close()
+
+
+def test_a_credentials_file_that_cannot_be_written_is_said_not_raised_raw(monkeypatch, capsys):
+    from boorulab import paths
+    from boorulab.__main__ import main
+
+    save_credentials("e621", "someone", "file-key-6666", store="file")
+
+    def full_disk(src, dst):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(paths.os, "replace", full_disk)
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": "typed-key-7777")
+    assert main(["auth", "set", "e621", "--login", "someone", "--store", "file"]) == 2
+    assert "No space left on device" in capsys.readouterr().err
+    assert main(["auth", "clear", "e621"]) == 2
+    assert "No space left on device" in capsys.readouterr().err
+    assert find_credentials("e621").api_key == "file-key-6666"
+
+    # A key on its way from the keychain to that file goes back to the keychain.
+    keychain = FailingKeychain(HELD["a key"])
+    monkeypatch.setattr("boorulab.credentials._keyring", lambda: keychain)
+    assert main(["auth", "set", "danbooru", "--login", "someone", "--store", "file"]) == 2
+    assert "No space left on device" in capsys.readouterr().err
+    assert keychain.entries == HELD["a key"]
+
+
+@pytest.mark.parametrize("command", ["show", "clear", "test", "set"])
+def test_an_unknown_site_is_said_by_every_auth_command(command, capsys):
+    from boorulab.__main__ import main
+
+    assert main(["auth", command, "nosuchbooru"]) == 2
+    assert "error: no site named 'nosuchbooru'" in capsys.readouterr().err
 
 
 def test_a_stored_key_records_the_api_address_it_is_for(monkeypatch):

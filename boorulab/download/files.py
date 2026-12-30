@@ -5,12 +5,13 @@ file already there, a part to resume, the pieces of a split file, the pace of re
 from __future__ import annotations
 
 import asyncio
+import datetime as _dt
 import math
 import shutil
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 from ..events import NEVER_CANCELLED, Cancellation
 from ..options import DownloadOptions
 
@@ -70,6 +71,15 @@ class _RetryableError(Exception):
         self.retry_after = retry_after
 
 
+class _HeldError(Exception):
+    """Nothing was sent: the host asked for no request for another ``seconds``, which is
+    waited out. It isn't one of the file's tries."""
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__(f"{seconds:.0f} seconds to wait")
+        self.seconds = seconds
+
+
 class _RefusedError(_RetryableError):
     """The site answered "too many requests" (429), and the throttle is waiting it out.
 
@@ -80,38 +90,54 @@ class _TerminalError(Exception):
     """A failure that repeating the same request will not fix."""
 
 
+#: The longest wait, in seconds, a ``Retry-After`` is taken to ask for: a day. More is
+#: sooner a server's mistake, such as a point in time where a span is meant, and would keep
+#: a site out of reach until BooruLab is started again.
+_LONGEST_ASKED = 86_400.0
+
+
+def asked_wait(headers: Mapping[str, str]) -> float | None:
+    """The seconds an answer asks for with ``Retry-After``, or None. A date is read against
+    the answer's own ``Date``, as this computer's clock may be hours off."""
+    sent = _http_date(headers.get("Date") or "")
+    now = None if sent is None else sent.timestamp()
+    return parse_retry_after(headers.get("Retry-After"), now=now)
+
+
+def _http_date(text: str) -> _dt.datetime | None:
+    from email.utils import parsedate_to_datetime
+
+    try:
+        when = parsedate_to_datetime(text)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return when if when.tzinfo is not None else when.replace(tzinfo=_dt.timezone.utc)
+
+
 def parse_retry_after(value: str | None, *, now: float | None = None) -> float | None:
-    """Seconds to wait, from a ``Retry-After`` header.
+    """Seconds to wait, from a ``Retry-After`` header, a day at most.
 
     The header comes in two forms -- a delta in seconds, or an HTTP date -- and
     ignoring it is how a client turns a polite "slow down" into a ban. Returns None
-    for anything unparseable rather than guessing.
+    for anything unparseable rather than guessing, a number without end included.
     """
     if not value:
         return None
     text = value.strip()
     try:
-        return max(0.0, float(text))
+        seconds = float(text)
+        return min(max(0.0, seconds), _LONGEST_ASKED) if math.isfinite(seconds) else None
     except ValueError:  # not seconds: an HTTP date, read next
         pass
-    try:
-        from email.utils import parsedate_to_datetime
-
-        when = parsedate_to_datetime(text)
-    except (TypeError, ValueError):
-        return None
+    when = _http_date(text)
     if when is None:
         return None
-    import datetime as _dt
-
     reference = (
         _dt.datetime.now(_dt.timezone.utc)
         if now is None
         else _dt.datetime.fromtimestamp(now, _dt.timezone.utc)
     )
-    if when.tzinfo is None:
-        when = when.replace(tzinfo=_dt.timezone.utc)
-    return max(0.0, (when - reference).total_seconds())
+    return min(max(0.0, (when - reference).total_seconds()), _LONGEST_ASKED)
 
 
 class _Rate:
@@ -231,8 +257,14 @@ class _Throttle:
                 self._refusals = 0
             cond.notify()
 
-    async def penalise(self, retry_after: float | None, cap: float) -> None:
-        """The server pushed back: hold fewer connections open, and wait if told to."""
+    def say_resting(self) -> None:
+        """Tell whoever watches that nothing is sent for now, at the site's wish."""
+        if self._on_rest is not None:
+            self._on_rest()
+
+    async def penalise(self, retry_after: float | None) -> None:
+        """The server pushed back: hold fewer connections open, and wait if told to. A wait
+        longer than the save's longest never comes here: the save stops asking instead."""
         if not self.adaptive:
             return
         cond = self._condition()
@@ -242,11 +274,9 @@ class _Throttle:
             self.lowest = min(self.lowest, self.limit)
             self._clean = 0
             if retry_after:
-                self._resume_at = max(self._resume_at, time.monotonic() + min(retry_after, cap))
+                self._resume_at = max(self._resume_at, time.monotonic() + retry_after)
 
-    async def refused(
-        self, sent: float, retry_after: float | None, cap: float, reason: str
-    ) -> bool:
+    async def refused(self, sent: float, retry_after: float | None, reason: str) -> bool:
         """A 429 to a request sent at ``sent`` (``time.monotonic()``): rest, then go on
         with fewer. Returns whether to ask again; False once the site has been given
         ``patience`` seconds and still refuses.
@@ -282,9 +312,8 @@ class _Throttle:
             # What the site asked for, and never less than our own growing rest: a site
             # that says "0" and goes on refusing would otherwise be asked without pause.
             rest = min(self._longest_rest, self._first_rest * 2 ** min(self._refusals - 1, 30))
-            self._resume_at = max(self._resume_at, now + max(rest, min(retry_after or 0.0, cap)))
-        if self._on_rest is not None:
-            self._on_rest()
+            self._resume_at = max(self._resume_at, now + max(rest, retry_after or 0.0))
+        self.say_resting()
         return True
 
     async def reward(self) -> None:

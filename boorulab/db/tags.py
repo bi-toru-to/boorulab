@@ -75,14 +75,15 @@ def build_tags_parquet(source: Path, paths: DbPaths, build: TableBuild) -> Build
         # the same key. Worse, a post's tag_string is split on the ASCII space only, so
         # its tokens keep the U+3000 -- stripping here would make those tokens
         # unresolvable.
-        frame = (
-            pl.scan_csv(
-                csv_path, has_header=True, quote_char='"', infer_schema_length=0, low_memory=True
-            )
-            .select([pl.col(h).alias(n) for n, h in mapping.sources.items()])
-            .select(typed_columns("tags", mapping, site))
-            .collect()
+        rows = pl.scan_csv(
+            csv_path, has_header=True, quote_char='"', infer_schema_length=0, low_memory=True
+        ).select(
+            [
+                pl.col(header).alias(name)
+                for header, name in zip(mapping.read(), mapping.names(), strict=True)
+            ]
         )
+        frame = mapping.kept(rows).select(typed_columns("tags", mapping, site)).collect()
         cancel.check()
         write_vocab(frame, paths, site, report, counts_known="post_count" not in mapping.nulls())
         report.emit(stage)

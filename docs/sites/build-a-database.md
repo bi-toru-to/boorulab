@@ -196,6 +196,11 @@ What to know about an update:
   the update says so and goes on.
 - **Posts added through the API hold what the site says now.** The next export replaces
   them with its own rows.
+- **Deleted posts leave only with new export files.** When a database is built from newer
+  ones, the posts e621 has deleted by then are left out. An update through the API only
+  adds newer posts: one the database already holds stays as it was fetched, even after
+  the site changes or deletes it. If your database was fetched through an API, fetch the
+  search again into an empty folder to hold only what the site lists now.
 
 `boorulab api topup` does only what the second row says, and takes search flags to add only
 some of the newer posts. `boorulab api sync` does only what the third row says.

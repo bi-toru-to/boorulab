@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import difflib
 from dataclasses import dataclass, field
-from typing import Any, Literal, Mapping, Sequence
+from typing import Any, Literal, Mapping, Sequence, TypeVar
 
 import polars as pl
 from pydantic import (
@@ -22,11 +22,14 @@ from .. import schema
 from .._registry import Registry
 from ..errors import MalformedExportError
 from .api import ApiField, LookupEndpoint, _fields
+from .known import SITE_FILES
 from .parsers import Parser, parser_from
 from ..i18n import msg
 
 #: Every site model is immutable and refuses unknown keys.
 _FROZEN = ConfigDict(frozen=True, extra="forbid")
+
+_Rows = TypeVar("_Rows", pl.DataFrame, pl.LazyFrame)
 
 
 class Column(BaseModel):
@@ -66,14 +69,20 @@ class RowRule(BaseModel):
     A blank cell is kept. On e621 a blank ``is_deleted`` means "not known to be
     deleted", and dropping it at build time would be irreversible -- no later policy
     can recover a row that never reached the parquet.
+
+    An export with none of ``sources`` stops the build, as one without a required column
+    does: every row would be kept, and nothing in the database would tell the ones to
+    leave out from the rest. With ``kept``, the values that mark a row to keep, any other
+    value stops it too: the site may write ``true`` one day where it wrote ``t``.
     """
 
     model_config = _FROZEN
 
     sources: tuple[str, ...] = Field(min_length=1)
     values: tuple[str, ...] = Field(min_length=1)
+    kept: tuple[str, ...] = ()
 
-    @field_validator("sources", "values", mode="before")
+    @field_validator("sources", "values", "kept", mode="before")
     @classmethod
     def _one_or_many(cls, value: Any) -> dict | list | tuple:
         return (value,) if isinstance(value, str) else value
@@ -85,6 +94,14 @@ class RowRule(BaseModel):
             # filter drops a null just as surely as a False.
             return text.ne_missing(self.values[0])
         return ~text.is_in(list(self.values)).fill_null(False)
+
+    def unknown(self, column: str) -> pl.Expr:
+        """Whether a cell holds a value the rule names neither way. Never so without
+        ``kept``, as nothing then says what the others are."""
+        if not self.kept:
+            return pl.lit(False)
+        text = pl.col(column).str.strip_chars().fill_null("")
+        return ~text.is_in(["", *self.values, *self.kept])
 
 
 class TableSpec(BaseModel):
@@ -114,8 +131,8 @@ class TableSpec(BaseModel):
         """Which header holds each canonical column, or an error naming what is missing.
 
         A required column with none of its headers present stops the build, naming the
-        closest headers that are there -- the usual cause is a rename. An optional one
-        becomes typed nulls, with a note.
+        headers it may have now -- the usual cause is a rename. So does the column that
+        says which rows to leave out. An optional one becomes typed nulls, with a note.
         """
         present = list(header)
         canon = schema.TABLES[table]
@@ -140,6 +157,13 @@ class TableSpec(BaseModel):
         rule = None
         if self.drop_rows is not None:
             rule = next((h for h in self.drop_rows.sources if h in present), None)
+            if rule is None:
+                raise MalformedExportError(
+                    _no_rule_message(
+                        self, self.drop_rows, present, table=table, site=site, path=path
+                    ),
+                    path=path,
+                )
         undeclared = tuple(n for n in schema.optional(table) if n not in self.columns)
         known = self.known_headers()
         return HeaderMap(
@@ -149,9 +173,49 @@ class TableSpec(BaseModel):
             undeclared=undeclared,
             unknown=tuple(h for h in present if h not in known),
             rule=rule,
-            rule_declared=self.drop_rows is not None,
+            drop_rows=self.drop_rows,
             aliased=aliased,
+            site=site,
+            path=path,
         )
+
+
+def _new_names(wanted: Sequence[str], present: Sequence[str], known: set[str]) -> str:
+    """For the error about a column that isn't there: the headers it may have now, if the
+    site renamed it. They are those the profile doesn't know, the most similar first."""
+
+    def unlike(header: str) -> float:
+        return -max(difflib.SequenceMatcher(None, header, name).ratio() for name in wanted)
+
+    found = sorted((h for h in present if h not in known), key=unlike)[:5]
+    if not found:
+        return ""
+    return msg("; columns the profile does not know: {names}", names=", ".join(found))
+
+
+def _where_to_change(site: str) -> str:
+    """Where the profile an error asks to change is, or how to get it."""
+    if site in SITE_FILES:
+        return msg("That profile is {path}", path=SITE_FILES[site])
+    return msg(
+        "'boorulab site {site} --save' writes that profile into your sites folder, for you to change",
+        site=site,
+    )
+
+
+def _no_rule_message(
+    spec: TableSpec, rule: RowRule, present: list[str], *, table: str, site: str, path: str
+) -> str:
+    return msg(
+        "the {table} export{path} has no column {columns}, by which the {site} profile leaves rows out (deleted posts, for example), so the database would hold them all{hint}. If the site renamed it, add the new name to drop_rows in the {site} profile, sources=({names}, 'new_name'), and see that its values are still those the site writes for such rows. To build with those rows, take drop_rows out of it. {where}",
+        table=table,
+        path=f" ({path})" if path else "",
+        columns=" or ".join(map(repr, rule.sources)),
+        site=site,
+        hint=_new_names(rule.sources, present, spec.known_headers()),
+        names=", ".join(map(repr, rule.sources)),
+        where=_where_to_change(site),
+    )
 
 
 def _missing_message(
@@ -161,11 +225,7 @@ def _missing_message(
     parts = []
     for name in missing:
         wanted = spec.columns[name].sources
-        close = []
-        for header in wanted:
-            close += difflib.get_close_matches(header, present, n=3, cutoff=0.5)
-        close = list(dict.fromkeys(c for c in close if c not in spec.known_headers()))
-        hint = f"; closest headers present: {', '.join(close)}" if close else ""
+        hint = _new_names(wanted, present, spec.known_headers())
         parts.append(f"{name!r} (read from {' or '.join(map(repr, wanted))}){hint}")
     first = missing[0]
     table_arg = "" if table == "posts" else f"{table!r}, "
@@ -176,7 +236,7 @@ def _missing_message(
     )
     return (
         f"{where} has no column {site} needs: {'; '.join(parts)}. If the site renamed "
-        f"a header, add the new name to the {site} profile: {example}"
+        f"a header, add the new name to the {site} profile: {example}. {_where_to_change(site)}"
     )
 
 
@@ -193,11 +253,14 @@ class HeaderMap:
     undeclared: tuple[str, ...] = ()
     #: headers the site does not know about, which are not read
     unknown: tuple[str, ...] = ()
-    #: the header the row rule reads, if the site has one and the export carries it
+    #: the header the row rule reads, and the rule, if the site has one
     rule: str | None = None
-    rule_declared: bool = False
+    drop_rows: RowRule | None = None
     #: canonical column -> header, where it was found under a later alias
     aliased: dict[str, str] = field(default_factory=dict)
+    #: the site and the export, for an error about its rows
+    site: str = ""
+    path: str = ""
 
     RULE = "__drop_rule"
 
@@ -208,6 +271,31 @@ class HeaderMap:
     def names(self) -> list[str]:
         """The names the read columns take: canonical, plus the row rule's."""
         return list(self.sources) + ([self.RULE] if self.rule else [])
+
+    def kept(self, rows: _Rows) -> _Rows:
+        """The rows, read under :meth:`names`, that stay: all but those the site's row rule
+        leaves out. A value the rule doesn't know stops the build."""
+        rule = self.drop_rows
+        if rule is None:
+            return rows
+        if rule.kept:
+            marks = rows.lazy().filter(rule.unknown(self.RULE)).select(pl.col(self.RULE).unique())
+            found = marks.head(3).collect()[self.RULE].sort().to_list()
+            if found:
+                raise MalformedExportError(self._unknown_marks(rule, found), path=self.path)
+        return rows.filter(rule.keep(self.RULE))
+
+    def _unknown_marks(self, rule: RowRule, found: list[str]) -> str:
+        return msg(
+            "the {table} export{path} has {found} in its column {column}, by which the {site} profile leaves rows out (deleted posts, for example), and the profile knows only {known} there. If the site changed what it writes, add each new value to drop_rows in the {site} profile: to values if its rows are to be left out, or else to kept. {where}",
+            table=self.table,
+            path=f" ({self.path})" if self.path else "",
+            found=", ".join(map(repr, found)),
+            column=repr(self.rule),
+            site=self.site,
+            known=", ".join(map(repr, (*rule.values, *rule.kept))),
+            where=_where_to_change(self.site),
+        )
 
     def nulls(self) -> tuple[str, ...]:
         """Every optional canonical column this export does not supply."""
@@ -222,8 +310,6 @@ class HeaderMap:
             out[prefix + f"{name} read from"] = header
         if self.unknown:
             out[prefix + "headers the site profile does not know (not read)"] = list(self.unknown)
-        if self.rule_declared and self.rule is None:
-            out[prefix + "row rule's column absent, so no rows were left out"] = True
         return out
 
 
@@ -308,7 +394,7 @@ class ExtraTable(BaseModel):
     ) -> tuple[list[str], list[str], list[str]]:
         """``(headers, names, blank)``: the headers read, the names they take, and the
         optional columns this export lacks. A required column with none of its headers
-        stops the build, naming the closest headers there are."""
+        stops the build, naming the headers it may have now."""
         present = list(header)
         read: list[str] = []
         names: list[str] = []
@@ -322,10 +408,7 @@ class ExtraTable(BaseModel):
             else:
                 (missing if column.required else blank).append(name)
         if missing:
-            close = difflib.get_close_matches(
-                self.columns[missing[0]].sources[0], present, n=3, cutoff=0.5
-            )
-            hint = f"; closest headers present: {', '.join(close)}" if close else ""
+            known = {h for column in self.columns.values() for h in column.sources}
             raise MalformedExportError(
                 msg(
                     "the {table} export{path} has no column {site} declares: {missing} (read from {missing2}){hint}",
@@ -334,7 +417,7 @@ class ExtraTable(BaseModel):
                     site=site,
                     missing=", ".join(missing),
                     missing2=" or ".join(map(repr, self.columns[missing[0]].sources)),
-                    hint=hint,
+                    hint=_new_names(self.columns[missing[0]].sources, present, known),
                 ),
                 path=path,
             )

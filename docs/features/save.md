@@ -15,7 +15,7 @@ Save into folders and file names built from any post attribute, such as
 `{artist}/{date:%Y-%m}_{id}`, to sort downloads by artist, date or rating. In the app,
 click **Save…** and fill in **Layout** and **File names**. On the command line, use
 `boorulab get` with `--subdir` and `--filename`, and `boorulab attributes` lists what you
-can use. A post you already saved isn't fetched again.
+can use. A file already in the folder isn't fetched again.
 
 Use it from: App · Command line · Library
 
@@ -54,14 +54,15 @@ already saved.
 
 Use it from: App · Command line · Library · [Save options](../reference/settings.md)
 
-## Never save the same post twice {#never-twice}
+## Save again, and fetch only what's new {#never-twice}
 
-Each folder keeps a record of what was saved into it, so saving again fetches only what's
-new, and a stopped save picks up where it left off. Every original is checked against the
-site's md5. Run `boorulab get … --out saved/forest` a second time, and it fetches only the
-posts that weren't there.
+A file already in the folder isn't fetched again, so a second save brings only what's new,
+and a stopped save picks up where it left off. This goes by folder and file name: a post
+saved elsewhere, or under another name, is fetched again. In the app, **Leave out posts
+saved here before** goes by the folder's record instead, whatever its files are called.
+Every original is checked against the site's md5.
 
-Use it from: App · Command line · Library
+Use it from: App · Command line · Library · [Leave out what you have elsewhere](search.md#already-have)
 
 ## A save your disk can't hold is refused {#disk-check}
 

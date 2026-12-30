@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Iterable, Sequence
 from .. import schema
 from ..errors import ConfigError, MalformedExportError
 from ..i18n import msg
+from .tables import _new_names, _where_to_change
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from .base import Site
@@ -34,35 +35,40 @@ def detect_site(
     """The site whose posts export has this header, or an error naming the closest.
 
     A site fits when every required column it declares is present. Several may fit --
-    two profiles of one site, say -- and then the one that finds the most of its
-    declared columns wins, the default site on a tie.
+    two profiles of one site, say -- and then one that finds the column of its row rule
+    comes first, as an export without it isn't built; then the one that finds the most of
+    its declared columns, and the default site on a tie.
     """
     candidates = []
     for site in sites:
         if site.exports is None:
             continue  # it publishes no exports, so this cannot be one of them
         found, missing = header_fit(site, header)
-        candidates.append((not missing, found, site.name == default, site.name, site, missing))
+        rule = site.exports.posts.drop_rows
+        ruled = rule is None or any(h in header for h in rule.sources)
+        rank = (not missing, ruled, found, site.name == default)
+        candidates.append((rank, found, site.name, site, missing))
     if not candidates:
         raise ConfigError(msg("no sites are registered"), field_path=("site",))
-    candidates.sort(key=lambda c: (c[0], c[1], c[2]), reverse=True)
-    fits, _found, _default, _name, site, missing = candidates[0]
+    candidates.sort(key=lambda c: c[0], reverse=True)
+    (fits, *_), _found, _name, site, missing = candidates[0]
     if fits:
         return site
-    closest = min(candidates, key=lambda c: (len(c[5]), -c[1]))
+    *_, name, site, missing = min(candidates, key=lambda c: (len(c[4]), -c[1]))
+    spec = site.export_spec().posts
+    sources = {column: spec.columns[column].sources for column in missing}
     raise MalformedExportError(
         msg(
             "the posts export {path} matches no registered site. Closest is {site!r}, which "
-            "needs {columns}, read from {sources}. Headers present: {headers}. Pass --site, "
-            "or register a Site that reads this export",
+            "needs {columns}, read from {sources}{hint}. If this is another site's export, "
+            "that site needs a profile of its own. If {site} renamed a column, add the new "
+            "name to its profile. {where}",
             path=f"({path})" if path else "",
-            site=closest[3],
-            columns=", ".join(closest[5]),
-            sources="; ".join(
-                f"{name}: {' or '.join(closest[4].export_spec().posts.columns[name].sources)}"
-                for name in closest[5]
-            ),
-            headers=", ".join(list(header)[:20]) + ("..." if len(header) > 20 else ""),
+            site=name,
+            columns=", ".join(missing),
+            sources="; ".join(f"{c}: {' or '.join(headers)}" for c, headers in sources.items()),
+            hint=_new_names([h for s in sources.values() for h in s], header, spec.known_headers()),
+            where=_where_to_change(name),
         ),
         path=path,
     )

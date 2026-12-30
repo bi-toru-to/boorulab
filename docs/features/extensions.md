@@ -107,7 +107,11 @@ Use it from: App · Command line · [Writing an extension](../extending.md#versi
 ## Turn an extension off {#manage}
 
 Settings > Extensions lists what each extension added and can turn one off, and
-`boorulab --no-extensions` runs without any. An extension is code that runs with your rights, so install
-only ones you trust.
+`boorulab --no-extensions` runs without any. An extension is code that runs with your
+rights, so install only ones you trust.
+
+A [site module](../reference/site-modules.md), a Python file that adds a site, is code too
+but not an extension: `--no-extensions` leaves it running. To run without one, take it out
+of your sites folder.
 
 Use it from: App · Command line · [Writing an extension](../extending.md)

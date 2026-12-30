@@ -83,6 +83,7 @@ The same site after a header rename is one line: ``E621.with_columns(tags=("tag_
 from __future__ import annotations
 
 import logging
+import os
 
 from pathlib import Path
 
@@ -132,7 +133,7 @@ from .tables import (
     register_extra_table,
 )
 
-from .known import SITES  # noqa: E402 -- the registry, in a module of its own
+from .known import SITE_FILES, SITES  # noqa: E402 -- in a module of its own
 
 #: The site assumed when nothing names one: posts with no database, a site picker's
 #: choice. e621, the built-in site with the most for BooruLab to use: exports as well
@@ -165,7 +166,9 @@ def register_site(site: Site, *, replace: bool = False) -> Site:
         raise UsageError(f"expected a Site, not {type(site).__name__}")
     if replace and site.name in SITES:
         SITES.discard(site.name)
-    return SITES.add(site)
+    site = SITES.add(site)
+    SITE_FILES.pop(site.name, None)  # not a file's any more; a file that is read is noted after
+    return site
 
 
 def get_site(site: str | Site | None = None) -> Site:
@@ -219,10 +222,6 @@ def site_of(owner: Any = None) -> Site:
     return site if isinstance(site, Site) else default_site()
 
 
-#: Site name -> the file in the sites folder it came from.
-SITE_FILES: dict[str, str] = {}
-
-
 def sites_dir() -> Path:
     """The user's sites folder: ``<config>/sites``. Site files here -- JSON profiles and
     modules that register sites -- are read as every command and the app start."""
@@ -231,6 +230,29 @@ def sites_dir() -> Path:
     from ..credentials import config_dir
 
     return Path(config_dir()) / "sites"
+
+
+def save_site_file(site: Site | str) -> Path:
+    """Write ``site``'s whole profile into the sites folder as ``<name>.json``, to change
+    it there: from the next start on, that file is the site, a built-in one too. A site
+    that has a file there already, whatever its name, is changed in that one: with two, the
+    one read later would be the site. Returns the file."""
+    from ..paths import atomic_write, safe_name
+
+    site = get_site(site)
+    text = site.to_json()
+    path = sites_dir() / f"{safe_name(site.name)}.json"
+    there = next((p for p in (SITE_FILES.get(site.name), path) if p and os.path.exists(p)), None)
+    if there is not None:
+        raise ConfigError(
+            msg("{path} is there already: change it there, or delete it first", path=there),
+            field_path=("name",),
+            input_value=site.name,
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with atomic_write(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text + "\n")
+    return path
 
 
 def load_site_folder(folder: Path | None = None) -> list[dict[str, Any]]:
@@ -247,7 +269,7 @@ def load_site_folder(folder: Path | None = None) -> list[dict[str, Any]]:
     for path in sorted(folder.iterdir()):
         if path.suffix not in (".json", ".py") or path.name.startswith(("_", ".")):
             continue
-        before = set(SITES.names())
+        before = {name: SITES.lookup(name) for name in SITES.names()}
         try:
             if path.suffix == ".json":
                 site = Site.from_json(path.read_text(encoding=ENCODING))
@@ -255,7 +277,7 @@ def load_site_folder(folder: Path | None = None) -> list[dict[str, Any]]:
                 names = [site.name]
             else:
                 load_site_modules([str(path)])
-                names = sorted(set(SITES.names()) - before)
+                names = [n for n in SITES.names() if SITES.lookup(n) is not before.get(n)]
         except Exception as exc:  # one bad file must not keep the rest out
             log.warning("site file %s was not loaded: %s: %s", path, type(exc).__name__, exc)
             report.append({"file": str(path), "sites": [], "error": f"{type(exc).__name__}: {exc}"})
@@ -398,6 +420,7 @@ __all__ = [
     "header_fit",
     "load_site_modules",
     "load_site_folder",
+    "save_site_file",
     "sites_dir",
     "SITE_FILES",
     "parser_from",

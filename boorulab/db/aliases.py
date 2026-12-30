@@ -73,9 +73,11 @@ def build_aliases_parquet(source: Path, paths: DbPaths, build: TableBuild) -> Bu
             else []
         )
         if batches:
-            frame = pl.concat(batches).select(typed_columns("tag_aliases", mapped[0], site))
-            report.notes.update(mapped[0].notes())
-            report.blank_columns["tag_aliases"] = list(mapped[0].nulls())
+            mapping = mapped[0]
+            text = mapping.kept(pl.concat(batches))
+            frame = text.select(typed_columns("tag_aliases", mapping, site))
+            report.notes.update(mapping.notes())
+            report.blank_columns["tag_aliases"] = list(mapping.nulls())
         else:
             frame = pl.DataFrame(schema=_SCHEMA)
         aliases = tidy_aliases(frame)

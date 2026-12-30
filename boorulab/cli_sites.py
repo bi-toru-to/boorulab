@@ -68,10 +68,15 @@ def _cmd_sites(args: argparse.Namespace) -> int:
 
 def _cmd_site(args: argparse.Namespace) -> int:
     from .errors import BooruLabError
+    from .sites import save_site_file
 
     try:
         site, notes, blank = _site_for(args)
-    except BooruLabError as exc:
+        if args.save:
+            print(f"wrote {save_site_file(site)}")
+            print(f"From now on this file is the site {site.name}. Delete it to undo that.")
+            return 0
+    except (BooruLabError, OSError) as exc:
         report_error(exc)
         return 2
     data = site.describe()
@@ -147,5 +152,11 @@ def add_sites_parsers(subparsers: argparse._SubParsersAction) -> None:
     site.add_argument("name", nargs="?", help="a registered site (default: the workspace's)")
     site.add_argument("--root", default=".", help="workspace directory")
     site.add_argument("--json", action="store_true", help="machine-readable output")
+    site.add_argument(
+        "--save",
+        action="store_true",
+        help="write the site's profile into the sites folder, as NAME.json, to change it there; "
+        "a file already there is kept",
+    )
     add_site_module_flag(site)
     site.set_defaults(func=_cmd_site)

@@ -186,7 +186,8 @@ class DownloadOptions(BaseModel):
         description=(
             "Halve the number of transfers in flight on every 429 or 503, and recover "
             "one slot per stretch of clean responses. Turn off only to reproduce a "
-            "fixed load: a 429 is then one of a file's tries, not waited out."
+            "fixed load: a 429 is then one of a file's tries, and the save waits only if "
+            "the site says for how long."
         ),
     )
     min_concurrency: int = Field(
@@ -199,9 +200,11 @@ class DownloadOptions(BaseModel):
         default=120.0,
         gt=0,
         description=(
-            "Cap on an obeyed Retry-After header, so a server answering 'come back "
-            "tomorrow' cannot hang the run. A save also gives up on a site that has "
-            "refused every request for this long with 'too many requests'."
+            "The longest a save waits when a site asks it to (a Retry-After header). When a "
+            "site asks for longer, the save asks it for nothing more, or leaves out the one "
+            "file it calls busy, and the next save into the folder fetches the rest. A save "
+            "also gives up on a site that has refused every request for this long with 'too "
+            "many requests'."
         ),
     )
     split_large_files: int = Field(

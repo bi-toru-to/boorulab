@@ -8,7 +8,11 @@ that categorical domains come from the data rather than from a hardcoded list.
 from __future__ import annotations
 
 
+import gzip
 import re
+import shutil
+from pathlib import Path
+
 import polars as pl
 import pytest
 
@@ -16,7 +20,7 @@ from boorulab.db import build_database
 from boorulab.db.resolve import db_status, resolve_db_files
 from boorulab.db.common import count_physical_lines
 from boorulab.db.tags import TagVocab
-from boorulab.errors import DbNotFoundError
+from boorulab.errors import DbNotFoundError, MalformedExportError
 from boorulab.events import CollectingReporter, Note
 from boorulab.paths import DbPaths
 from boorulab.sites import E621
@@ -322,6 +326,65 @@ def test_missing_export_names_what_to_download(tmp_path):
     err = excinfo.value
     assert "posts-YYYY-MM-DD.csv.gz" in str(err)
     assert err.as_dict()["patterns"]
+
+
+#: Each export a build reads, by the start of its file's name: the four tables, and one of
+#: the extra tables a site declares.
+EXPORTS = ("posts", "tags", "pools", "tag_aliases", "tag_implications")
+#: What a download by hand can leave under an export's name.
+DAMAGE = {
+    "cut off halfway": lambda data: data[: len(data) // 2],
+    "cut off at its last bytes": lambda data: data[:-4],
+    "cut off in its first bytes": lambda data: data[:5],
+    "a byte changed": lambda data: (
+        data[: len(data) // 2] + bytes([data[len(data) // 2] ^ 0xFF]) + data[len(data) // 2 + 1 :]
+    ),
+    "a web page": lambda data: b"<!doctype html><title>Please wait</title>",
+    "empty": lambda data: b"",
+}
+
+
+@pytest.fixture(scope="module")
+def compressed(tmp_path_factory) -> Path:
+    """A database built from compressed exports, as sites give them."""
+    root = tmp_path_factory.mktemp("compressed")
+    fixtures.write_all_gz(root / "samples")
+    aliases = fixtures.write_aliases_csv(tmp_path_factory.mktemp("aliases") / "tag_aliases.csv")
+    for name in ("tag_aliases", "tag_implications"):  # e621 writes both alike
+        packed = gzip.compress(aliases.read_bytes())
+        (root / "samples" / f"{name}-2026-01-01.csv.gz").write_bytes(packed)
+    build_database(root)
+    return root
+
+
+@pytest.mark.parametrize("damage", DAMAGE.values(), ids=DAMAGE)
+@pytest.mark.parametrize("table", EXPORTS)
+def test_a_damaged_export_stops_the_build_in_words(tmp_path, compressed, table, damage):
+    """It ended in a raw EOFError. The database from before stays, and so does no part of
+    what was unpacked, which for a real posts export is gigabytes."""
+    root = tmp_path / "ws"
+    shutil.copytree(compressed, root)
+    [source] = (root / "samples").glob(f"{table}-*.csv.gz")
+    source.write_bytes(damage(source.read_bytes()))
+    kept = {p: p.read_bytes() for p in (root / "db").rglob("*") if p.is_file()}
+
+    with pytest.raises(MalformedExportError, match="cut off or damaged") as caught:
+        build_database(root)
+
+    assert caught.value.path == str(source) and source.name in str(caught.value)
+    assert {p: p.read_bytes() for p in (root / "db").rglob("*") if p.is_file()} == kept
+    assert not list((root / ".work").rglob("*.part"))
+
+
+def test_a_damaged_export_is_an_error_message_on_the_command_line(tmp_path, compressed, capsys):
+    from boorulab.__main__ import main
+
+    root = tmp_path / "new"
+    shutil.copytree(compressed / "samples", root / "samples")
+    [source] = (root / "samples").glob("posts-*.csv.gz")
+    source.write_bytes(source.read_bytes()[:-4])
+    assert main(["db", "build", "--root", str(root), "--plain"]) == 2
+    assert "posts-2026-01-01.csv.gz is cut off or damaged" in capsys.readouterr().err
 
 
 def test_pools_are_optional(tmp_path):

@@ -1,7 +1,8 @@
 """The registry of every site the library can build and query, by name.
 
 A module of its own, so the parts of ``sites`` that read it -- a rating word's meaning
-across sites (``naming``) -- need not import the package that registers the sites.
+across sites (``naming``), the profile an error asks to change (``tables``) -- need not
+import the package that registers the sites.
 """
 
 from __future__ import annotations
@@ -15,3 +16,6 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 #: Every site the library can build and query, by name.
 SITES: Registry[Site] = Registry("site")
+
+#: Site name -> the file in the sites folder it came from.
+SITE_FILES: dict[str, str] = {}

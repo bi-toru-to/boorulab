@@ -19,7 +19,7 @@ What every command takes.
 | `-v`, `--verbose` | also say what BooruLab is doing |
 | `--debug` | say everything, with the traceback of any error |
 | `--log` `FILE` | keep the whole log in FILE |
-| `--no-extensions` | run without loading any extension (those in the config folder's extensions, and installed ones) |
+| `--no-extensions` | run without loading any extension (those in the config folder's extensions, and installed ones); a site module still runs |
 
 ## `boorulab filters`
 
@@ -150,6 +150,7 @@ Without a name, the site the workspace's database was built from, with the colum
 | `name` | a registered site (default: the workspace's) |
 | `--root` `ROOT` | workspace directory. Default: `.`. |
 | `--json` | machine-readable output |
+| `--save` | write the site's profile into the sites folder, as NAME.json, to change it there; a file already there is kept |
 | `--site-module` `MODULE` | import a module (or .py file) that registers a site, before anything else; repeatable. BOORULAB_SITE_MODULES does the same for every command. Default: `[]`. |
 
 ## `boorulab auth`

@@ -11,15 +11,23 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import sys
+import threading
+import time
 import unicodedata
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, IO, Iterator
+from typing import TYPE_CHECKING, Any, Callable, IO, Iterator, TypeVar
 from .i18n import msg
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     import polars as pl
+
+T = TypeVar("T")
+
+#: How long, in seconds, to go on trying a file another program has open on Windows.
+BLOCKED_WAIT = 2.0
 
 # Characters Windows forbids outright, plus both path separators. Pool names in the
 # export routinely contain "/" (e.g. "My_Pool_by_Tom/Fun_Circle"), which would
@@ -317,6 +325,44 @@ def check_writable(
     return folder
 
 
+def retry_while_blocked(action: Callable[[], T]) -> T:
+    """What ``action`` returns, trying again while another program is in its way.
+
+    Windows refuses to replace, delete or even open a file at the moment another program
+    has it open or is replacing it: a second BooruLab, an antivirus, the search indexer.
+    Such a moment passes, so a PermissionError there is let out only after
+    :data:`BLOCKED_WAIT` seconds of them. Elsewhere an open file is in nobody's way, and
+    the error is about permissions: it comes out at once.
+    """
+    deadline = time.monotonic() + BLOCKED_WAIT
+    while True:
+        try:
+            return action()
+        except PermissionError:
+            if sys.platform != "win32" or time.monotonic() >= deadline:
+                raise
+        time.sleep(0.01)
+
+
+def replace_file(source: str | os.PathLike[str], target: str | os.PathLike[str]) -> None:
+    """``os.replace``, trying again for a moment while another program has either file
+    open (:func:`retry_while_blocked`)."""
+    retry_while_blocked(lambda: os.replace(source, target))
+
+
+def _temporary(target: Path) -> Path:
+    """The file to write before it takes ``target``'s place: beside it, and this thread's
+    own, so that two threads or programs writing one file never write into each other's."""
+    return target.with_name(f"{target.name}.{os.getpid()}-{threading.get_ident()}.tmp")
+
+
+def _remove_temporary(tmp: Path) -> None:
+    try:
+        tmp.unlink(missing_ok=True)
+    except OSError:  # held by another program: a stray .tmp is harmless
+        pass
+
+
 @contextmanager
 def atomic_write(
     path: str | os.PathLike[str], mode: str = "wb", *, permissions: int | None = None, **kwargs: Any
@@ -330,7 +376,7 @@ def atomic_write(
     """
     target = Path(path)
     ensure_dirs(target.parent)
-    tmp = target.with_name(f"{target.name}.{os.getpid()}.tmp")
+    tmp = _temporary(target)
     try:
         if permissions is None:
             handle = open(tmp, mode, **kwargs)
@@ -340,13 +386,9 @@ def atomic_write(
             handle = os.fdopen(os.open(tmp, flags, permissions), mode, **kwargs)
         with handle:
             yield handle
-        os.replace(tmp, target)
+        replace_file(tmp, target)
     finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:  # held by another program: a stray .tmp is harmless
-                pass
+        _remove_temporary(tmp)
 
 
 def write_parquet_atomic(frame: pl.DataFrame, path: str | os.PathLike[str], **options: Any) -> Path:
@@ -355,12 +397,12 @@ def write_parquet_atomic(frame: pl.DataFrame, path: str | os.PathLike[str], **op
     Returns the path written."""
     target = Path(path)
     ensure_dirs(target.parent)
-    tmp = target.with_name(f"{target.name}.{os.getpid()}.tmp")
+    tmp = _temporary(target)
     try:
         frame.write_parquet(tmp, **options)
-        os.replace(tmp, target)
+        replace_file(tmp, target)
     finally:
-        tmp.unlink(missing_ok=True)
+        _remove_temporary(tmp)
     return target
 
 

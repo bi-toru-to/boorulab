@@ -258,7 +258,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-extensions",
         action="store_true",
         help="run without loading any extension (those in the config "
-        "folder's extensions, and installed ones)",
+        "folder's extensions, and installed ones); a site module still runs",
     )
     subs = parser.add_subparsers(dest="command", required=True)
 

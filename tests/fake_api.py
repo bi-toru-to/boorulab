@@ -30,6 +30,7 @@ import hashlib
 import html
 import re
 import threading
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -159,6 +160,8 @@ class FakeApi:
     implications: list = field(default_factory=lambda: list(IMPLICATIONS))
     #: Every request: (site, path, query dict, headers dict).
     requests: list[tuple[str, str, dict, dict]] = field(default_factory=list)
+    #: When every request came (``time.time()``), beside ``requests``.
+    arrivals: list[float] = field(default_factory=list)
     #: Every request's method, beside ``requests``.
     methods: list[str] = field(default_factory=list)
     #: The body of every POST, as JSON.
@@ -385,6 +388,7 @@ async def _handle(request):
     site = next((name for prefix, name in _PREFIXES if path.startswith(prefix)), "e621")
     api.requests.append((site, path, query, dict(request.headers)))
     api.methods.append(request.method)
+    api.arrivals.append(time.time())
     if api.fail_next:
         status = api.fail_next.pop(0)
         headers = {"Retry-After": api.retry_after} if api.retry_after else {}

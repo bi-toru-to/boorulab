@@ -23,7 +23,9 @@ its other fields left out (`...`).
 
 A module goes in the sites folder as a `.py` file, or is named with `--site-module` on a
 command, or in `BOORULAB_SITE_MODULES` for every command. Unlike a profile, a module runs
-code: use only one you wrote or trust. A site with hooks can't be saved as JSON.
+code: use only one you wrote or trust. `boorulab --no-extensions` doesn't stop it. To run
+without it, move its file out of the sites folder, or stop naming it. A site with hooks
+can't be saved as JSON.
 
 ## Posts that need changing after they are read {#transform-posts}
 

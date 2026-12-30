@@ -93,7 +93,7 @@ that matter most: the service knows nothing of HTTP, and library code never prin
 | Workflows | `workspace/`, `runner/`, `catalog`, `catalog_pages`, `merged_shaping`, `collect/`, `download/`, `tag_writer`, `images`, `gallery/`, `database_export`, `exports`, `prompts`, `stats`, `saved_files`, `updates`, `extension_updates`, `api/` | A database opened, queries run, posts saved, profiles run, sites fetched. |
 | Queries | `options/`, `syntax/`, `engine`, `filters/`, `shaping`, `prefer`, `combine`, `attributes`, `template`, `site_links`, `tagfiles/`, `cache`, `diagnostics`, `related`, `suggest`, `profile_templates`, `searches` | What a search can say, and how it becomes polars expressions. |
 | Data | `db/`, `sites/`, `exchange`, `json_paths`, `template_syntax`, `schema`, `csv_stream`, `text_columns`, `attribute_joins`, `tagframe` | Building the parquet tables from a site's exports, and how each site's exports read. |
-| Base | `registry`, `_registry`, `operations`, `events`, `errors`, `formats`, `paths`, `text_input`, `memory`, `units`, `_config`, `programs`, `_aio`, `_threads`, `_log_switches`, `_version`, `i18n/`, `credentials`, `aliases`, `lists`, `history`, `filehash`, `field_titles`, `file_handlers`, `thumbnail_cache`, `agent_tools`, `contribution_points`, `extension_api` | Registries, progress and cancellation, errors, file formats, paths, memory budgets, the option forms' labels. |
+| Base | `registry`, `_registry`, `operations`, `events`, `errors`, `formats`, `paths`, `file_lock`, `text_input`, `memory`, `units`, `_config`, `programs`, `_aio`, `_threads`, `_log_switches`, `_version`, `i18n/`, `credentials`, `aliases`, `lists`, `history`, `filehash`, `field_titles`, `file_handlers`, `site_waits`, `thumbnail_cache`, `agent_tools`, `contribution_points`, `extension_api` | Registries, progress and cancellation, errors, file formats, paths, memory budgets, the option forms' labels. |
 
 Every dependency points downwards, including imports inside functions. There are no
 import cycles, and every module is in the table. `tests/test_app_rules.py` checks all
@@ -176,8 +176,9 @@ memory. [docs/measured.md](docs/measured.md) has each figure and how it was meas
 change that misses a target says so in its CHANGELOG entry.
 
 1. **Your records stay valid.** No interrupted write leaves a kept file unreadable, no
-   post is saved twice, and every original kept as verified matches the site's md5. The
-   target is none, ever, and each is a test.
+   save loses what another recorded at the same time, no file already in its folder is
+   fetched again, and every original kept as verified matches the site's md5. The target
+   is none, ever, and each is a test.
 2. **Memory.** A query's peak memory stays under 1 GB (measured: 0.62 GB), and
    `import boorulab` loads nothing heavy (a test keeps it so).
 3. **Safety.** No credential leaves the credentials store, no path built from a site's
@@ -187,7 +188,8 @@ change that misses a target says so in its CHANGELOG entry.
    asked again, or a count on score or rating alone, takes under 50 ms.
 5. **Politeness.** One request at a time per site, at its stated rate, following
    Retry-After, with a User-Agent that names BooruLab. The target is that no site ever has
-   reason to block it. A test checks the pacing.
+   reason to block it. A test checks the pacing, and `tests/test_site_waits.py` that
+   nothing is sent before the time a site named.
 
 ## Compatibility
 

@@ -166,7 +166,8 @@ def _fields(model: Any) -> list[str]:
         else:
             shown = f"`{default}`"
         said = prop.get("description") or NESTED.get(name, "")
-        rows.append(f"| `{name}` | {cell(written_title(name, field))} | {shown} | {cell(said)} |")
+        title = field.title or written_title(name, field)
+        rows.append(f"| `{name}` | {cell(title)} | {shown} | {cell(said)} |")
     return rows
 
 
@@ -197,7 +198,7 @@ def settings_page() -> str:
         ("Reports", "Under `reports`: what a save writes about itself.", ReportOptions),
         (
             "The folder's record",
-            "Under `history`: what was saved where, so nothing is saved twice.",
+            "Under `history`: what was saved into which folder, so a later save can leave it out.",
             HistoryOptions,
         ),
     ]

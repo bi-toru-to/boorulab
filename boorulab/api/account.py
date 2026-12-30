@@ -10,6 +10,7 @@ import datetime as _dt
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from .. import site_waits
 from ..credentials import Credentials, find_credentials
 from ..errors import AuthError, ConfigError
 from ..events import NEVER_CANCELLED, Cancellation, Reporter
@@ -46,7 +47,7 @@ def test_account(site: Site | str, credentials: Credentials | None = None) -> di
         )
 
     async def run() -> dict[str, Any]:
-        async with ApiClient(site, creds) as client:
+        async with ApiClient(site, creds, max_retry_after=site_waits.WHILE_WATCHED) as client:
             info = await client.account()
             if not info:
                 await client.items(site.api_spec().posts, {site.api_spec().posts.limit_param: 1})

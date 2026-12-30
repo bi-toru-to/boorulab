@@ -100,9 +100,10 @@ A short hash of what the build reads, recorded with a database built from it.
 
 Only the declarations that shape the tables count (`BUILD_FIELDS`). A
 CDN rule, a tag attribute or the post page is read when a query runs, so
-editing one does not make a database look out of date. Values left at their
-defaults are left out, so a new optional setting in the library does not
-change every site's hash.
+editing one does not make a database look out of date. Nor does the `kept` of a
+row rule count: it can refuse an export, and changes no table built from one.
+Values left at their defaults are left out, so a new optional setting in the
+library does not change every site's hash.
 
 ### Site.hooks {#Site-hooks}
 

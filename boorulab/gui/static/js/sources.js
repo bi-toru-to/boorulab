@@ -223,6 +223,10 @@ export function sourcesScreen(container, app) {
                 : t("No key stored: requests go without an account.")),
             keyNotSent(s) ? h("p.warn", keyNotSent(s)) : null,
             s.accounts.some((a) => a.partial) ? h("p.warn", t("Only half of the login and key is set in the environment.")) : null,
+            s.accounts.filter((a) => a.unreadable).map((a) => h("p.warn",
+              t("The {source} could not be read, so a key it may hold is not used: {where}.", { source: a.source, where: a.where }))),
+            used?.source === "file" && s.accounts.some((a) => a.unreadable && a.source === "keychain") // i18n: code
+              ? h("p.warn", t("If the keychain holds an older key, that one is used first once it opens: remove the key then, and add this one again.")) : null,
             h("div.button-row.start",
               h("button.button", { type: "button", onclick: () => setKey(s) }, used ? t("Change the key…") : t("Add a key…")),
               used ? h("button.button", { type: "button", onclick: () => testKey(s) }, t("Test")) : null,
@@ -280,7 +284,9 @@ export function sourcesScreen(container, app) {
     const ok = await confirmDialog({ title: t("Remove the {site} key?", { site: site.title }), confirm: t("Remove"),
       body: t("It is deleted from the keychain and the credentials file. A key set in the environment stays.") });
     if (!ok) return;
-    await app.api.op("account_clear", { site: site.name });
+    try {
+      await app.api.op("account_clear", { site: site.name });
+    } catch (err) { app.toast(err.message, "error"); } // the file's copy may be gone all the same
     sites = null;
     drawAccounts();
   };

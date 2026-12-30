@@ -4,6 +4,7 @@ to the memory budget, dates repaired, and the census of what the build wrote.
 
 from __future__ import annotations
 
+from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING, Iterator
 import polars as pl
@@ -28,6 +29,14 @@ def _clear_parts(part_dir: Path) -> None:
     if part_dir.is_dir():
         for old in part_dir.glob("*.parquet"):
             old.unlink()
+
+
+def _drop_parts(part_dir: Path) -> None:
+    """Delete a build's parts and their folder. What is in use, or isn't a part, stays: the
+    build is done or refused by now, and that is what is said."""
+    with suppress(OSError):
+        _clear_parts(part_dir)
+        part_dir.rmdir()
 
 
 def _finalise(

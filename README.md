@@ -24,7 +24,7 @@ line and a Python library.
   <tr><td width="1012"><b>Ask anything</b><br>Any number of tags, over the whole catalogue. In millions of posts, a tag search is counted in about two seconds (<a href="docs/measured.md">how that was measured</a>).</td></tr>
   <tr><td width="1012"><b>See it first</b><br>How many posts a search finds, what each filter removed and how much disk it will take, before a single file is fetched.</td></tr>
   <tr><td width="1012"><b>Save it your way</b><br>Named by artist or date, resized, with a tag file (a text file of its tags) beside each image.</td></tr>
-  <tr><td width="1012"><b>Keep it current</b><br>Run a collection again and it fetches only what is new. No post is saved twice.</td></tr>
+  <tr><td width="1012"><b>Keep it current</b><br>Run a collection again and it fetches only what is new. Files already in its folder are not fetched again.</td></tr>
 </table>
 
 To start, [install it](#install), then follow the [Quick start](#quick-start); its first step
@@ -88,7 +88,8 @@ The highlights; the [feature catalogue](https://bi-toru-to.github.io/boorulab/fe
 - A tag file beside each image, its categories in your order
 - Faithful resizing and conversion with libvips
 - Caps per artist or character, the top N percent, seeded random samples
-- Never the same post twice, and a stopped save picks up where it left off
+- Files already in the folder are not fetched again, and a stopped save picks up where
+  it left off
 - Every original checked against the site's md5
 - A save your disk cannot hold is refused before it starts
 
@@ -638,7 +639,8 @@ A few of them:
 - `other_names` finds a tag by its names in other languages (初音ミク finds `hatsune_miku`).
 
 Settings > Extensions lists what each one added and can turn one off, and
-`boorulab --no-extensions` runs without any. **For developers:** [Writing an
+`boorulab --no-extensions` runs without any. Site modules, the Python files that add a
+site, are not extensions and still run. **For developers:** [Writing an
 extension](docs/extending.md) says how to make one.
 
 ## Languages
@@ -755,7 +757,7 @@ tag alias) mean what they mean on the site.
 | export | Files a site publishes of its whole catalogue's data: every post's tags and details, and its tags, pools and aliases, as compressed CSV. They hold no images or videos. |
 | extension | An add-on: Python code, and sometimes parts of the app, that adds a feature ([Extensions](https://github.com/bi-toru-to/boorulab#extensions)). |
 | keychain | Your system's password store: Credential Manager on Windows, Keychain on macOS, Secret Service on Linux. |
-| ledger | BooruLab's record of which posts it saved, and where (`db/history/`), so nothing is saved twice. |
+| ledger | BooruLab's record of which posts the app and collections saved into which folder (`db/history/`). A later save into the folder can leave them out. |
 | libvips | The image library BooruLab resizes and converts images with. |
 | MCP | Model Context Protocol: how chat apps such as Claude Desktop let a language model use a program's tools. |
 | md5 | A fingerprint of a file's contents. Sites publish each file's md5, so a saved file with the same md5 is exactly the site's. |

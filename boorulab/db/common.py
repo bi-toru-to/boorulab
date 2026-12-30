@@ -19,9 +19,11 @@ from __future__ import annotations
 
 import gzip
 import json
+import zlib
+from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable, Iterable
+from typing import TYPE_CHECKING, Callable, Iterable, Iterator
 
 import polars as pl
 
@@ -230,21 +232,48 @@ def decompress(
     ensure_dirs(target.parent)
     total = source.stat().st_size
     partial = target.with_suffix(target.suffix + ".part")
-    with Stage(
-        msg("decompress {name}", name=source.name),
-        reporter,
-        total=total,
-        unit=msg("compressed bytes"),
-        cancel=cancel,
-    ) as stage:
-        with gzip.open(source, "rb") as src, open(partial, "wb") as dst:
+    try:
+        with (
+            Stage(
+                msg("decompress {name}", name=source.name),
+                reporter,
+                total=total,
+                unit=msg("compressed bytes"),
+                cancel=cancel,
+            ) as stage,
+            _unpacking(source),
+            gzip.open(source, "rb") as src,
+            open(partial, "wb") as dst,
+        ):
             while chunk := src.read(chunk_size):
                 dst.write(chunk)
                 # Progress against the compressed size, which is what we can measure
                 # cheaply; the ratio is roughly constant so the bar stays honest.
                 stage.advance(min(chunk_size // 3, total), detail=target.name)
+    except MalformedExportError:
+        partial.unlink(missing_ok=True)  # gigabytes of a posts export, of no use to anyone
+        raise
     partial.replace(target)
     return target
+
+
+@contextmanager
+def _unpacking(source: Path) -> Iterator[None]:
+    """Reading ``source`` through gzip: a file cut off or damaged is a
+    :class:`MalformedExportError` that names it. One downloaded by hand is never checked
+    against the site's list, so this is where it shows."""
+    try:
+        if not source.stat().st_size:  # gzip reads an empty file as an empty export
+            raise EOFError
+        yield
+    except (EOFError, gzip.BadGzipFile, zlib.error) as exc:
+        raise MalformedExportError(
+            msg(
+                "{path} is cut off or damaged, so it can't be unpacked: delete it, download it again, and build again",
+                path=source,
+            ),
+            path=str(source),
+        ) from exc
 
 
 def count_physical_lines(path: Path, chunk_size: int = 1 << 24) -> int:
@@ -270,8 +299,10 @@ def read_header(path: Path) -> list[str]:
     import csv
     import io
 
-    opener = gzip.open if Path(path).suffix == ".gz" else open
+    packed = Path(path).suffix == ".gz"
+    opener = gzip.open if packed else open
     with (
+        _unpacking(Path(path)) if packed else nullcontext(),
         opener(path, "rb") as raw,
         io.TextIOWrapper(raw, encoding="utf-8", errors="replace", newline="") as handle,
     ):

@@ -7,6 +7,7 @@ by ``boorulab db download`` (:mod:`boorulab.api.site_exports`) or by hand.
 
 from __future__ import annotations
 
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, cast
@@ -174,14 +175,32 @@ def build_database(
             keep_csv=keep_csv,
             sources=sources,
         )
-        reports = build.run(
-            keep_intermediate=keep_intermediate, count_lines=count_lines, budget=budget
-        )
+        there = set(paths.work_dir.glob("*"))
+        try:
+            reports = build.run(
+                keep_intermediate=keep_intermediate, count_lines=count_lines, budget=budget
+            )
+        except MalformedExportError:
+            if not keep_csv:
+                _drop_unpacked(paths, sources.values(), there)
+            raise
         if reports:
             # Unless the site changed, start from what was recorded: then nothing
             # recorded describes these tables.
             _merged(BuildReport() if switched else previous, reports, build).save(paths.meta)
     return reports
+
+
+def _drop_unpacked(paths: DbPaths, sources: Iterable[Path | None], there: set[Path]) -> None:
+    """Delete what a refused build unpacked: 6 GB for e621's posts. The next build may be of
+    newer files, and leave these there for good. What was ``there`` before it stays: an
+    earlier build was told to keep it, or it is an export that was given unpacked."""
+    for source in sources:
+        if source is not None and source.suffix == ".gz":
+            unpacked = paths.work_dir / source.name[:-3]
+            if unpacked not in there:
+                with suppress(OSError):
+                    unpacked.unlink(missing_ok=True)
 
 
 def _forced_tables(force: bool | str | Iterable[str], extra: tuple[str, ...] = ()) -> set[str]:

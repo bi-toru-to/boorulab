@@ -91,8 +91,8 @@ def build_pools_parquet(source: Path, paths: DbPaths, build: TableBuild) -> Buil
             else []
         )
         if batches:
-            text = pl.concat(batches)
             mapping = mapped[0]
+            text = mapping.kept(pl.concat(batches))
         else:
             mapping = spec.map_header(list(spec.known_headers()), table="pools", site=site.name)
             text = pl.DataFrame(schema={c: pl.String for c in mapping.names()})

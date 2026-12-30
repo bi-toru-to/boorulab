@@ -99,11 +99,17 @@ on e621.
 
 - One request at a time, at most one a second, as each built-in site asks of programs.
   `--rate` can make it slower, never faster.
-- When a site answers "too many requests" or "busy", BooruLab waits as long as the site
-  asks, up to the **Longest wait a site may ask for** in Settings.
+- When a site answers "too many requests" or "busy" and says how long to wait, BooruLab
+  sends it nothing until then (a day at most). It waits up to 2 minutes in a save, 5 minutes
+  in a fetch of posts or export files, and 30 seconds in the app's live search. If the site
+  wants longer, it stops at once and says when to try again.
+- When a site calls a single file of a save busy for more than those 2 minutes, only that
+  file is left out. The save stops when this happens to several files in a row.
 - When a site's file server answers a save with "too many requests", every transfer rests,
-  for longer each time, then fewer run at once. A save that has been refused for that same
-  longest wait stops asking, and the next save into the folder fetches the rest.
+  for longer each time, then fewer run at once. A save that has been refused for 2 minutes
+  stops asking.
+- After a save that stopped, the next save into the folder fetches the rest. A collection's
+  file can change the 2 minutes ([`max_retry_after`](../reference/settings.md#downloading)).
 - Every request names BooruLab, in the way each site asks.
 - One fetch stops after 200 pages unless `--max-requests` allows more, so a broad search
   can't run on for hours by accident.

@@ -119,25 +119,34 @@ def _mybooru_exports(folder: Path) -> None:
 
 def test_add_a_site_has_the_steps_this_test_follows():
     text = page("sites/add-a-site.md")
-    assert len(code(text, "json")) == 1, "step 2's profile"
+    assert len(code(text, "json")) == 2, "step 2's profile, and a built-in site's changed rule"
     found = [c for c, _ in steps(text)]
-    assert found == ["boorulab sites", "boorulab site mybooru", "boorulab db build --root mybooru"]
+    assert found == [
+        "boorulab sites",
+        "boorulab site mybooru",
+        "boorulab db build --root mybooru",
+        "boorulab site e621 --save",
+    ]
 
 
 def test_add_a_site_runs_as_written(reader):
     folder, env = reader
     text = page("sites/add-a-site.md")
-    (profile,) = code(text, "json")
+    profile, changed_rule = code(text, "json")
     sites = Path(env["BOORULAB_CONFIG_DIR"]) / "sites"
     sites.mkdir(parents=True)
     (sites / "mybooru.json").write_text(profile, encoding="utf-8")  # step 3
     _mybooru_exports(folder / "mybooru")  # step 5: its exports, in a workspace folder
-    listed, shown, _built = follow(text, folder, env)
+    listed, shown, _built, _saved = follow(text, folder, env)
     assert re.search(r"^\s*mybooru\s+exports", listed, re.M), listed
     assert "My booru" in shown
     counted = run("boorulab query --root mybooru --require forest", folder, env)
     assert counted.returncode == 0, counted.stderr
     assert "2 posts match" in counted.stdout
+    # The file the last command saved holds the rule the page shows, but for the new name.
+    rule = json.loads((sites / "e621.json").read_text("utf-8"))["exports"]["posts"]["drop_rows"]
+    rule["sources"].append("deleted")
+    assert json.loads("{" + changed_rule + "}") == {"drop_rows": rule}
 
 
 @pytest.mark.skipif(bool(INSTALLED), reason="the sample imports BooruLab")

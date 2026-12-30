@@ -45,9 +45,10 @@ from ..db.resolve import (
 )
 from ..errors import ApiError, ConfigError, NotEnoughSpaceError, StateError
 from ..events import NEVER_CANCELLED, Cancellation, NullReporter, Reporter, Stage
+from ..file_lock import try_lock
 from ..i18n import msg
 from ..json_paths import get_path
-from ..paths import free_space
+from ..paths import free_space, retry_while_blocked
 from ..units import GB, size_text
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -325,13 +326,15 @@ async def list_exports_async(
     reporter: Reporter | None = None,
     cancel: Cancellation = NEVER_CANCELLED,
     session: Any = None,
+    max_retry_after: float = 300.0,
 ) -> ExportListing:
     """Ask ``site`` for the list of its export files: one request, without the
     account's key.
 
     ``site`` is a name, a Site, or None for the default site. ``rate`` lowers the
-    site's requests a second. A site whose profile names no list raises a ConfigError
-    that says which sites have one.
+    site's requests a second. ``max_retry_after`` is the longest wait, in seconds, the
+    site may ask for: for a longer one an ApiError says until when, at once. A site whose
+    profile names no list raises a ConfigError that says which sites have one.
     """
     from ..sites import get_site
     from .client import ApiClient
@@ -339,7 +342,13 @@ async def list_exports_async(
     site = get_site(site)
     spec = _export_list(site)
     async with ApiClient(
-        site, None, rate=rate, reporter=reporter, cancel=cancel, session=session
+        site,
+        None,
+        rate=rate,
+        reporter=reporter,
+        cancel=cancel,
+        session=session,
+        max_retry_after=max_retry_after,
     ) as client:
         answer = await client.request(spec.path)
     return read_listing(site, answer)
@@ -708,7 +717,8 @@ plan_exports = blocking(plan_exports_async)
 class _Lock:
     """One download of export files at a time in a workspace, whichever program runs
     it: two would write the same part. Held by the system, so a program that died
-    holds nothing."""
+    holds nothing (:mod:`boorulab.file_lock`). Unlike a ledger's, its file is deleted
+    after: it stands among the user's own files, for the length of a download."""
 
     def __init__(self, root: Path) -> None:
         self.path = root / LOCK_NAME
@@ -716,18 +726,9 @@ class _Lock:
 
     def __enter__(self) -> _Lock:
         for _ in range(5):
-            handle = open(self.path, "a+b")
-            try:
-                if sys.platform == "win32":
-                    import msvcrt
-
-                    handle.seek(0)
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-                else:
-                    import fcntl
-
-                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except OSError:
+            # On Windows a file its last holder is just deleting can't be opened yet.
+            handle = retry_while_blocked(lambda: open(self.path, "a+b"))
+            if not try_lock(handle):
                 handle.close()
                 break
             if self._is_the_file(handle):

@@ -765,10 +765,11 @@ def test_retry_after_is_obeyed_rather_than_the_backoff(tmp_path):
     assert elapsed >= 0.9, f"did not wait out Retry-After (took {elapsed:.2f}s)"
 
 
-def test_absurd_retry_after_is_capped(tmp_path):
+def test_a_retry_after_of_a_day_ends_the_save_at_once(tmp_path):
+    """The run neither hangs for the day nor asks again before it is over."""
     cdn = FakeCdn(rate_limit=1, retry_after="86400")
     md5 = _md5("tomorrow")
-    cdn.add(cdn_name(md5, "png"), body(32))
+    name = cdn.add(cdn_name(md5, "png"), body(32))
     posts = make_posts([(1, md5, "png", 32)])
 
     with CdnServer(cdn) as live:
@@ -776,7 +777,10 @@ def test_absurd_retry_after_is_capped(tmp_path):
         report = download(posts, tmp_path, options=opts_for(live, max_retry_after=0.2))
         elapsed = time.perf_counter() - started
 
-    assert report.counts() == {"ok": 1}
+    assert report.counts() == {"failed": 1} and cdn.requests[name] == 1
+    assert report.failed["reason"][0].startswith(
+        "429 Too Many Requests: the site asked for no more"
+    )
     assert elapsed < 10, "a day-long Retry-After must not hang the run"
 
 
@@ -964,9 +968,9 @@ def test_a_refusal_from_a_burst_counts_once():
         throttle = _Throttle(32, patience=60.0, first_rest=0.01)
         sent = time.monotonic()
         for _ in range(32):
-            assert await throttle.refused(sent, None, 10.0, "429")
+            assert await throttle.refused(sent, None, "429")
         assert throttle.limit == 16 and throttle.backoffs == 1
-        assert await throttle.refused(time.monotonic() + 1, None, 10.0, "429")
+        assert await throttle.refused(time.monotonic() + 1, None, "429")
         assert throttle.limit == 8 and throttle.backoffs == 2
 
     asyncio.run(run())
@@ -978,7 +982,7 @@ def test_adaptive_concurrency_can_be_switched_off(tmp_path):
     throttle = _Throttle(16, floor=2, adaptive=False)
 
     async def check():
-        await throttle.penalise(None, 10.0)
+        await throttle.penalise(None)
         return throttle.limit
 
     import asyncio
@@ -993,9 +997,9 @@ def test_throttle_halves_and_recovers_one_at_a_time():
 
     async def run():
         throttle = _Throttle(16, floor=2)
-        await throttle.penalise(None, 10.0)
+        await throttle.penalise(None)
         assert throttle.limit == 8
-        await throttle.penalise(None, 10.0)
+        await throttle.penalise(None)
         assert throttle.limit == 4
         # Recovery is additive: one slot per stretch of clean responses, so a burst
         # of successes cannot immediately restore the load that caused the problem.
@@ -1004,7 +1008,7 @@ def test_throttle_halves_and_recovers_one_at_a_time():
         assert throttle.limit == 5
         # And it never falls below the floor.
         for _ in range(10):
-            await throttle.penalise(None, 10.0)
+            await throttle.penalise(None)
         assert throttle.limit == 2
         return True
 

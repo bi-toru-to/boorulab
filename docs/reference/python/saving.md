@@ -347,9 +347,15 @@ A log of post ids and what happened to each. Rows are added as posts are saved,
 and only [`forget`](#History-forget) and [`clear`](#History-clear) remove them.
 
 Each name has its own file, so "nature" and "reference-sheets" keep separate
-ledgers, and a recipe can carry its own. It is not safe to use from two threads
-at once. The whole file is rewritten when rows are added, which is cheap because
-it holds five narrow columns and no post data.
+ledgers, and a recipe can carry its own. The whole file is rewritten when rows are
+added, which is cheap because it holds five narrow columns and no post data.
+
+It is safe to use from several threads and several programs at once. A change reads
+the file, changes it and puts it back while holding the folder's lock file
+(`.lock`), so another change waits for it, and neither undoes the other. Reading
+takes no lock and makes no file: it sees the ledger as the last change left it. On a
+disk without file locks, as some network drives are, changes go on without one, and
+there only one program at a time should save.
 
 ### History.exists {#History-exists}
 
@@ -375,7 +381,7 @@ History.ids_in(run: str, statuses: Iterable[str]) -> pl.Series
 ```
 
 The distinct ids recorded in `run` with one of `statuses`. Only the
-matching rows and the id column are read from the file. Every save asks this
+matching rows and the id column are unpacked from the file. Every save asks this
 of its folder, and [`frame`](#History-frame) would hold the whole ledger with its md5s.
 
 ### History.selected {#History-selected}

@@ -15,7 +15,8 @@ inference on a file this size fails late and silently.
 rather than ``== 'f'``. A blank cell parses as null, and under three-valued logic both
 ``null == 'f'`` and ``null != 't'`` are null, so either comparison drops the row --
 irreversibly here, in a way the query-time equivalent is not, because a row that never
-reaches the parquet cannot be recovered by any later policy.
+reaches the parquet cannot be recovered by any later policy. A value that is neither
+blank, ``t`` nor ``f`` stops the build: whether such a post is deleted isn't known.
 
 **Expensive passes are conditional.** Both the tag-vocabulary union scan and the date
 interpolation are skipped when a cheap check shows they are unnecessary, which on the
@@ -30,6 +31,7 @@ them, and this module has nothing of e621's own.
 from __future__ import annotations
 
 import time
+from contextlib import closing
 from pathlib import Path
 from typing import TYPE_CHECKING, Iterable, Sequence
 
@@ -56,6 +58,7 @@ from .post_rows import (
 )
 from .post_bands import (
     _clear_parts,
+    _drop_parts,
     _finalise,
     _part_dir,
 )
@@ -115,18 +118,23 @@ def build_posts_parquet(
         stage.note(f"memory budget: {budget.describe()}", budget_bytes=budget_bytes)
 
         intermediate = work_dir / "posts_stage1.parquet"
-        report_domains, rows = _write_intermediate(
-            csv_path,
-            intermediate,
-            tag_names,
-            stage,
-            cancel,
-            report,
-            row_group_size=row_group_size,
-            budget_bytes=budget_bytes,
-            site=site,
-            source=source,
-        )
+        try:
+            report_domains, rows = _write_intermediate(
+                csv_path,
+                intermediate,
+                tag_names,
+                stage,
+                cancel,
+                report,
+                row_group_size=row_group_size,
+                budget_bytes=budget_bytes,
+                site=site,
+                source=source,
+            )
+        except MalformedExportError:
+            if not keep_intermediate:
+                _drop_parts(_part_dir(intermediate))
+            raise
         report.rows = rows
         report.domains.update(report_domains)
         cancel.check()
@@ -158,10 +166,7 @@ def build_posts_parquet(
         report.emit(stage)
 
         if not keep_intermediate:
-            _clear_parts(_part_dir(intermediate))
-            part_dir = _part_dir(intermediate)
-            if part_dir.is_dir():
-                part_dir.rmdir()
+            _drop_parts(_part_dir(intermediate))
         if csv_path != source and not keep_csv:
             csv_path.unlink(missing_ok=True)
 
@@ -264,9 +269,7 @@ def build_posts_from_frames(
         report.elapsed = time.monotonic() - started
         report.emit(stage)
         if not keep_intermediate:
-            _clear_parts(part_dir)
-            if part_dir.is_dir():
-                part_dir.rmdir()
+            _drop_parts(part_dir)
     return report
 
 
@@ -326,7 +329,7 @@ def _write_intermediate(
             parsing.advance(offset - last_offset, detail=msg("{rows:,} rows kept", rows=parts.rows))
             last_offset = offset
 
-        for batch in iter_csv_batches(
+        batches = iter_csv_batches(
             csv_path,
             select,
             batch_rows=sizer.rows,
@@ -334,19 +337,22 @@ def _write_intermediate(
             cancel=cancel,
             on_progress=progress,
             on_resize=lambda note: parsing.note(note),
-        ):
-            frame = _transform_batch(batch, tag_enum, mapped[0], site)
-            sizer.sample()
-            parts.write(batch.height, frame)
-            del batch, frame
+        )
+        with closing(batches):  # so that a refused export's file can be deleted at once
+            for batch in batches:
+                frame = _transform_batch(batch, tag_enum, mapped[0], site)
+                sizer.sample()
+                parts.write(batch.height, frame)
+                del batch, frame
 
     if mapped:
         report.blank_columns["posts"] = list(mapped[0].nulls())
         report.notes.update(mapped[0].notes())
         for key, value in mapped[0].notes().items():
             stage.note(f"{key}: {value}")
-    rule = site.export_spec().posts.drop_rows
-    left_out = f"left out by {rule.sources[0]} in {list(rule.values)}" if rule else "left out"
+    left_out = "left out"
+    if mapped and mapped[0].drop_rows is not None:  # by the name this file has for it
+        left_out = f"left out by {mapped[0].rule} in {list(mapped[0].drop_rows.values)}"
     stage.note(
         f"{parts.seen:,} rows read, {parts.rows:,} kept in {parts.count:,} parts "
         f"({parts.seen - parts.rows:,} {left_out})",

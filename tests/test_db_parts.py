@@ -130,13 +130,15 @@ def test_a_transfer_reads_the_servers_answer(tmp_path, status, error, kept):
         async def reward(self):
             pass
 
-        async def penalise(self, after, cap):
+        async def penalise(self, after):
             pass
 
     fetcher = _Fetcher(None, DownloadOptions(), NEVER_CANCELLED, Throttle())
-    response = SimpleNamespace(status=status, reason="why", headers={})
+    response = SimpleNamespace(
+        status=status, reason="why", headers={}, url="https://files.example/x.jpg"
+    )
     with pytest.raises(error):
-        asyncio.run(fetcher._check_status(response, part, tmp_path / "x.jpg", 0.0))
+        asyncio.run(fetcher._check_status(response, part, tmp_path / "x.jpg", 0.0, "1"))
     assert part.exists() == kept
 
 
@@ -144,4 +146,4 @@ def test_a_web_page_is_not_the_file(tmp_path):
     fetcher = _Fetcher(None, DownloadOptions(), NEVER_CANCELLED, None)
     page = SimpleNamespace(status=200, reason="OK", headers={"Content-Type": "text/html"})
     with pytest.raises(_TerminalError, match="web page"):
-        asyncio.run(fetcher._check_status(page, tmp_path / "p", tmp_path / "x.jpg", 0.0))
+        asyncio.run(fetcher._check_status(page, tmp_path / "p", tmp_path / "x.jpg", 0.0, "1"))

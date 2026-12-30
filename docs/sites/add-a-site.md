@@ -83,6 +83,12 @@ Here is a profile for a site with exports, whose posts file has the columns `pos
 - `parse` says how its text is read: `int`, `float`, `text`, `bool`, `rating`, `category`,
   `split` (a list, with its separator), `lines`, `timestamp` (with its `formats`, such as
   `["%Y-%m-%d %H:%M:%S"]`) and others.
+- `drop_rows`, in a table beside its `columns`, leaves out rows by one column's values,
+  such as posts the site has deleted: `"drop_rows": {"sources": ["is_deleted"], "values":
+  ["t"], "kept": ["f"]}`. An export without that column isn't built, because those rows
+  couldn't be told from the rest. `kept` is optional and lists the values of the other rows:
+  with it, an export that has any other value there isn't built either. A row with no value
+  there is always kept.
 - `tag_attributes` names what file names and tag files can use, such as the artist used on
   the fewest posts, or every artist with `"pick": "all"`.
 - A file address is a template over the post's columns. For example, `{md5|slice:0:2}` is
@@ -106,10 +112,9 @@ names the list in an `export_list` part, beside an `api` part that gives the sit
 
 Without the `exports` part, and with an `api` part, the profile describes a site reached
 through its API, as Danbooru, Safebooru and Gelbooru are. An API's part is longer, so start
-from a built-in site's. From Python
-([Using it from Python](https://github.com/bi-toru-to/boorulab/blob/main/README.md#using-it-from-python)),
-`get_site("safebooru").to_json()` from `boorulab.sites` gives Safebooru's whole profile, as
-the sites folder reads it.
+from a built-in site's: `boorulab site safebooru --save` writes Safebooru's whole profile to
+`safebooru.json` in the sites folder. Rename that file and change the `name` in it, or it
+replaces Safebooru.
 
 A site whose pages continue by a search term (`"paging": {"kind": "search", ...}`, as
 Gelbooru's and Safebooru's do with `id:<N`) should also name the term that makes it list
@@ -125,9 +130,10 @@ The sites folder is `sites` in BooruLab's config folder: `%APPDATA%\boorulab\sit
 Windows, `~/.config/boorulab/sites` elsewhere. In the app, **Settings > Search aliases >
 Open the sites folder** opens it. Save the profile there as `mybooru.json`.
 
-Every command and the app read the folder when they start, so start the app again after
-adding a file. A file that can't be read is named in a warning, with what is wrong in
-it, and the other sites still load.
+Every command and the app read the folder when they start, so stop the app and start it
+again after adding a file. Closing its browser tab doesn't stop it: press Ctrl+C in its
+terminal, or close that window. A file that can't be read is named in a warning, with what
+is wrong in it, and the other sites still load.
 
 ## 4. Check it {#check}
 
@@ -203,11 +209,36 @@ Other kinds can't be described by a profile alone. They need
 
 ## Change a built-in site {#change-a-built-in}
 
-A profile in the sites folder with a built-in site's name replaces that site. If a site
-renames a column of its exports, the build stops and names the missing column and the
-closest one it found. Save the built-in site's profile in the sites folder under the
-site's own name, such as `e621.json`, and add the new name to that column's `sources`.
-BooruLab then reads either name.
+A profile in the sites folder with a built-in site's name replaces that site. This helps
+when a site renames a column of its exports. A build then stops, and names the column it
+misses and those in the file that BooruLab doesn't know. If the column is one a database can
+lack, such as e621's `fav_count`, the build goes on instead, leaves it blank and says so.
+
+1. See whether a newer BooruLab knows the new name: `boorulab update`.
+2. If not, save the site's profile in the sites folder. The command prints where it is:
+
+    ```bash
+    boorulab site e621 --save
+    ```
+
+3. Open the file and add the new name after the old one, in the `sources` of the column, or
+   of `drop_rows` if the message names that. For an `is_deleted` that became `deleted`:
+
+    ```json
+    "drop_rows": {"sources": ["is_deleted", "deleted"], "values": ["t"], "kept": ["f"]}
+    ```
+
+4. If the app is running, stop it and start it again, as it reads the sites folder when it
+   starts. Closing its browser tab doesn't stop it: press Ctrl+C in its terminal, or close
+   that window.
+5. Build again. BooruLab reads whichever name the file has. If the last build went on
+   without the column, add `--force`. In the app, right-click the database in **Sources**
+   and choose **Rebuild everything…**.
+6. If the build stops again because the column has values the profile doesn't know, add them
+   to `values` when they mark a deleted post, or else to `kept`.
+
+Delete the file once a newer BooruLab builds without it: while it is there, what an update
+changes about that site doesn't reach you.
 
 ## Read more of a site's exports {#extra-tables}
 

@@ -1,5 +1,8 @@
 """One HTTP session's worth of downloading, shared by the worker tasks: retries with
 backoff, resumed and split transfers, and the size check before a file takes its name.
+
+A host that asks for time (``Retry-After``) gets it: no request leaves for one that is
+held (:mod:`boorulab.site_waits`), whichever download of this process it told.
 """
 
 from __future__ import annotations
@@ -12,7 +15,9 @@ import time
 from http import HTTPStatus
 from pathlib import Path
 from typing import AbstractSet, Any, Mapping, NoReturn
+from urllib.parse import urlsplit
 
+from .. import site_waits
 from ..errors import Cancelled
 from ..events import Cancellation
 from ..filehash import md5_of_file
@@ -23,6 +28,7 @@ from .files import (
     _GONE,
     _RETRYABLE,
     _already_present,
+    _HeldError,
     _is_transport_error,
     _Item,
     _join_segments,
@@ -35,7 +41,7 @@ from .files import (
     _TerminalError,
     _Throttle,
     _unlink,
-    parse_retry_after,
+    asked_wait,
     sleep_unless_cancelled,
 )
 from .report import ANOTHER_FILE, UNVERIFIED, _Outcome
@@ -67,6 +73,8 @@ class _Fetcher:
         self.replaceable = replaceable
         self.cancel = cancel
         self.bytes_downloaded = 0
+        # One address on each host the site's own way has led to (see _nothing_to_ask).
+        self._led_to: dict[str, str] = {}
         # The site's CDN and the headers it wants -- sent there and nowhere else, so a
         # source link on another host never receives them.
         self._cdn_prefix = (cdn[0].rstrip("/") + "/") if cdn and cdn[1] else ""
@@ -174,6 +182,9 @@ class _Fetcher:
             return _Outcome(item.post_id, "failed", "", 0, "", self.throttle.gave_up)
 
         if self.ask is not None:
+            stopped = self._nothing_to_ask()
+            if stopped:
+                return _Outcome(item.post_id, "failed", "", 0, "", stopped)
             # Asked only now: a file already here costs the site no request, and an
             # address that stops working is used while it works.
             try:
@@ -186,6 +197,7 @@ class _Fetcher:
                 return _Outcome(item.post_id, "cancelled", "", 0, "", "cancelled")
             if found is not None:
                 item.urls = found
+                self._led_to.update((urlsplit(url).netloc, url) for url in found)
         if not item.urls:
             return _Outcome(item.post_id, "missing", "", 0, "", item.no_url)
 
@@ -282,7 +294,8 @@ class _Fetcher:
         exactly how far that range got, so an interrupted split download continues
         where it stopped rather than starting again.
         """
-        results = await asyncio.gather(*(self._fetch_segment(url, seg) for seg in segments))
+        file = self._name_of(item)
+        results = await asyncio.gather(*(self._fetch_segment(url, seg, file) for seg in segments))
         written = sum(count for _, count, _ in results)
         for ok, _, reason in results:
             if not ok:
@@ -337,7 +350,7 @@ class _Fetcher:
             return 0
         return have
 
-    async def _fetch_segment(self, url: str, seg: _Segment) -> tuple[bool, int, str]:
+    async def _fetch_segment(self, url: str, seg: _Segment, file: str) -> tuple[bool, int, str]:
         wanted = seg.length
         have = self._segment_on_disk(seg)
         if have == wanted:
@@ -351,9 +364,12 @@ class _Fetcher:
                 return False, written, "cancelled"
             suggested: float | None = None
             try:
-                _, reason = await self._segment_once(url, seg, have)
+                _, reason = await self._segment_once(url, seg, have, file)
             except _RefusedError:
                 continue  # the throttle holds the next request until the rest is over
+            except _HeldError as exc:
+                await self._wait_out(exc.seconds)
+                continue
             except _RetryableError as exc:
                 reason = str(exc)
                 suggested = exc.retry_after
@@ -383,28 +399,35 @@ class _Fetcher:
             return {**self._cdn_headers, **extra}
         return extra
 
-    async def _segment_once(self, url: str, seg: _Segment, have: int) -> tuple[int, str]:
+    async def _segment_once(self, url: str, seg: _Segment, have: int, file: str) -> tuple[int, str]:
         headers = self._headers(url, {"Range": f"bytes={seg.start + have}-{seg.end}"})
         async with self.throttle:
             sent = time.monotonic()
-            return await self._read_segment(url, seg, headers, sent, append=have > 0)
+            return await self._read_segment(url, seg, headers, sent, file, append=have > 0)
 
     async def _read_segment(
-        self, url: str, seg: _Segment, headers: dict[str, str], sent: float, *, append: bool
+        self,
+        url: str,
+        seg: _Segment,
+        headers: dict[str, str],
+        sent: float,
+        file: str,
+        *,
+        append: bool,
     ) -> tuple[int, str]:
-        async with self.session.get(url, headers=headers) as response:
+        async with self._get(url, headers, file) as response:
             code = response.status
             if code in _GONE:
                 raise _TerminalError(f"{code} not found")
             if code in _RETRYABLE:
-                await self._pushed_back(response, sent)
+                await self._pushed_back(response, sent, file)
             if code != 206:
                 # 200 means the server ignored Range and is sending the whole file;
                 # writing that into a segment would corrupt the join.
                 return 0, "no-range"
             _refuse_web_page(response, seg.path)
 
-            await self.throttle.reward()
+            await self._answered(response)
             written = 0
             with open(seg.path, "ab" if append else "wb") as handle:
                 async for chunk in response.content.iter_chunked(_CHUNK):
@@ -437,6 +460,9 @@ class _Fetcher:
                 return await self._fetch_once(url, target, part, item)
             except _RefusedError:
                 continue  # the throttle holds the next request until the rest is over
+            except _HeldError as exc:
+                await self._wait_out(exc.seconds)
+                continue
             except _RetryableError as exc:
                 reason = str(exc)
                 suggested = exc.retry_after
@@ -453,26 +479,95 @@ class _Fetcher:
             await self._before_retry(attempt, suggested)
             attempt += 1
 
+    # -- what a host asked for -----------------------------------------------------
+
+    def _name_of(self, item: _Item) -> str:
+        """The post's file by a name that stays the same from one download to the next,
+        which its address need not: a site may hand out a new one each time."""
+        return f"{self.opts.cdn.variant} {item.post_id}"
+
+    def _get(self, url: str, headers: dict[str, str], file: str) -> Any:
+        """The request for ``url``. Whether its host may be asked is looked up as it leaves:
+        a file may have waited long for its place, and its host asked for time meanwhile, and
+        a redirect may lead to another host."""
+
+        async def not_while_held(request: Any, handler: Any) -> Any:
+            held = site_waits.left(request.url, file)
+            if held.seconds > self.opts.max_retry_after:
+                raise _TerminalError(_told_to_wait(held))
+            if held.seconds:
+                raise _HeldError(held.seconds)
+            return await handler(request)
+
+        return self.session.get(url, headers=headers, middlewares=(not_while_held,))
+
+    async def _wait_out(self, seconds: float) -> None:
+        """Wait for a host another download was told to leave alone. No place among the
+        transfers is held meanwhile, since the others may lead to other hosts."""
+        self.throttle.say_resting()
+        with contextlib.suppress(_TerminalError):
+            await sleep_unless_cancelled(seconds, self.cancel)
+
+    def _nothing_to_ask(self) -> str:
+        """Why no more file addresses are asked for, or "" while they are: every host they
+        have led to is to be left alone for longer than this save waits, so the site's API
+        would be asked for addresses that can't be used."""
+        held = [site_waits.left(url) for url in self._led_to.values()]
+        if not held or min(h.seconds for h in held) <= self.opts.max_retry_after:
+            return ""
+        return _told_to_wait(min(held))
+
+    async def _answered(self, response: aiohttp.ClientResponse) -> None:
+        """A clean answer: the host is serving."""
+        site_waits.served(response.url)
+        await self.throttle.reward()
+
     async def _before_retry(self, attempt: int, suggested: float | None) -> None:
-        """Wait before a file's next try. The server's own instruction beats our guess,
-        but is capped so a header of "come back in a day" cannot hang the run. A stop
-        ends the wait; the caller sees it before it tries again. "Try again in 0 seconds"
-        still gets our own wait: the try before it has just failed."""
-        delay = min(suggested, self.opts.max_retry_after) if suggested else self._backoff(attempt)
+        """Wait before a file's next try. The server's own instruction beats our guess; one
+        longer than this save waits never comes here (:meth:`_pushed_back`). A stop ends
+        the wait; the caller sees it before it tries again. "Try again in 0 seconds" still
+        gets our own wait: the try before it has just failed."""
+        delay = suggested if suggested else self._backoff(attempt)
         with contextlib.suppress(_TerminalError):
             await sleep_unless_cancelled(delay, self.cancel)
 
-    async def _pushed_back(self, response: aiohttp.ClientResponse, sent: float) -> NoReturn:
+    async def _pushed_back(
+        self, response: aiohttp.ClientResponse, sent: float, file: str
+    ) -> NoReturn:
         """Raise for an answer worth another try, telling the throttle first."""
-        after = parse_retry_after(response.headers.get("Retry-After"))
-        cap = self.opts.max_retry_after
+        after = asked_wait(response.headers)
         reason = f"{response.status} {response.reason}"
+        if after and after > self.opts.max_retry_after:
+            await self._stop_asking(response, after, sent, file)
+        if after and response.status in site_waits.HOLDING:
+            site_waits.hold(response.url, after, response.status)
         if response.status == HTTPStatus.TOO_MANY_REQUESTS and self.throttle.patient:
-            if await self.throttle.refused(sent, after, cap, reason):
+            if await self.throttle.refused(sent, after, reason):
                 raise _RefusedError(reason)
             raise _TerminalError(self.throttle.gave_up)
-        await self.throttle.penalise(after, cap)
+        await self.throttle.penalise(after)
         raise _RetryableError(reason, retry_after=after)
+
+    async def _stop_asking(
+        self, response: aiohttp.ClientResponse, after: float, sent: float, file: str
+    ) -> NoReturn:
+        """Raise for an answer that asks for a longer wait than this save's longest: the file
+        isn't tried again, and with a 429 nothing else on its host is asked for either.
+
+        A 503 may be about one broken file, and a save that stopped for it could never get
+        past it: the host is held once it has refused several one after another
+        (:func:`~boorulab.site_waits.hold_file`). Any other status is about this request.
+        """
+        code = response.status
+        if code == HTTPStatus.TOO_MANY_REQUESTS:
+            site_waits.hold(response.url, after, code)
+            raise _TerminalError(_told_to_wait(site_waits.Held(after, code)))
+        await self.throttle.penalise(None)
+        held = site_waits.Held(after, code, whole_host=False)
+        if code in site_waits.HOLDING:
+            site_waits.hold_file(response.url, file, after, code, sent)
+            held = site_waits.left(response.url, file)
+        raise _TerminalError(_told_to_wait(held))
 
     def _backoff(self, attempt: int) -> float:
         """Exponential, with jitter so a burst of failures does not retry in lockstep."""
@@ -495,9 +590,9 @@ class _Fetcher:
         headers = self._headers(url, {"Range": f"bytes={start}-"} if start else {})
         async with self.throttle:
             sent = time.monotonic()
-            async with self.session.get(url, headers=headers) as response:
-                await self._check_status(response, part, target, sent)
-                await self.throttle.reward()
+            async with self._get(url, headers, self._name_of(item)) as response:
+                await self._check_status(response, part, target, sent, self._name_of(item))
+                await self._answered(response)
                 resuming = response.status == HTTPStatus.PARTIAL_CONTENT and start > 0
                 if start and not resuming:
                     # The server ignored Range and is sending the whole file again.
@@ -523,15 +618,15 @@ class _Fetcher:
         return "ok", written, ""
 
     async def _check_status(
-        self, response: aiohttp.ClientResponse, part: Path, target: Path, sent: float
+        self, response: aiohttp.ClientResponse, part: Path, target: Path, sent: float, file: str
     ) -> None:
         """Raise for a response that is not the file: gone, to be retried, or refused."""
         code = response.status
         if code in _GONE:
-            await self.throttle.reward()
+            await self._answered(response)
             raise _TerminalError(f"{code} not found")
         if code in _RETRYABLE:
-            await self._pushed_back(response, sent)
+            await self._pushed_back(response, sent, file)
         if code == HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE:
             # The part file is at least as long as the resource, so it belongs to a
             # different (older, larger) file. Start over rather than trusting it.
@@ -554,6 +649,29 @@ class _Fetcher:
                     # Leave the .part alone; the next run resumes from here.
                     raise _TerminalError("cancelled")
         return written
+
+
+def _told_to_wait(held: site_waits.Held) -> str:
+    """The reason a file is reported with when its host asked for a longer wait than the
+    save's longest."""
+    said = f"{held.status} {_phrase(held.status)}".rstrip()
+    when = site_waits.clock(held.seconds)
+    if held.whole_host:
+        return (
+            f"{said}: the site asked for no more requests until {when}, so it was asked for "
+            "nothing more. Save again after that to fetch the rest."
+        )
+    return (
+        f"{said}: the site asked for this file not to be asked for again until {when}. "
+        "Save again after that to fetch it."
+    )
+
+
+def _phrase(status: int) -> str:
+    try:
+        return HTTPStatus(status).phrase
+    except ValueError:  # one of a server's own
+        return ""
 
 
 def _has_content(path: Path) -> bool:

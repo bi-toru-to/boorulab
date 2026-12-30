@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, Field, SecretStr
 
+from .. import site_waits
 from ..errors import ConfigError
 from .ops import _ARGS, DbArgs, NoArgs, jsonable, operation
 from ..i18n import msg
@@ -475,7 +476,7 @@ def _listing(site: Site) -> Any:
     kept = _LISTINGS.get(key)
     if kept is not None and time.monotonic() - kept[0] < _LISTING_KEPT:
         return kept[1]
-    listing = list_exports(site)
+    listing = list_exports(site, max_retry_after=site_waits.WHILE_WATCHED)
     _LISTINGS[key] = (time.monotonic(), listing)
     return listing
 

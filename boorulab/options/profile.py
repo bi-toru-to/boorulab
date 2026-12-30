@@ -196,6 +196,7 @@ class HistoryOptions(BaseModel):
 
     enabled: bool = Field(
         default=True,
+        title="Keep a record",
         description=(
             "Record what each run selected and what landed, so the posts a run did not "
             "get are always one call away: history.unobtained()."

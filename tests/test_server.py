@@ -657,6 +657,44 @@ def test_another_sites_page_cannot_make_the_app_fetch_a_thumbnail(root, tmp_path
     run(root, tmp_path, scenario)
 
 
+def test_a_thumbnail_already_here_is_shown_while_others_are_fetched(root, tmp_path, monkeypatch):
+    """A site that wants a rest holds its fetch up for as long. The thumbnails in the cache
+    waited behind it, this database's and every other's."""
+    import threading
+
+    here, wanted = "0" * 32, "1" * 32
+    fetching, rested = threading.Event(), threading.Event()
+    at_once = []
+
+    def slow(self, db, md5s):
+        at_once.append(md5s)
+        fetching.set()
+        rested.wait(20)
+        at_once.pop()
+
+    monkeypatch.setattr(Service, "fetch_thumbnails", slow)
+    folder = tmp_path / "thumbs"
+    (folder / here[:2]).mkdir(parents=True)
+    (folder / here[:2] / f"{here}.webp").write_bytes(b"thumb")
+    monkeypatch.setattr(Service, "thumbnail_folder", lambda self, db: folder)
+
+    async def scenario(client):
+        first = asyncio.ensure_future(client.get(f"/thumb/main/{wanted}"))
+        try:
+            await asyncio.get_running_loop().run_in_executor(None, fetching.wait, 10)
+            second = asyncio.ensure_future(client.get(f"/thumb/main/{'2' * 32}"))
+            await asyncio.sleep(0.3)
+            assert at_once == [[wanted]], "one fetch at a time"
+            shown = await asyncio.wait_for(client.get(f"/thumb/main/{here}"), 5)
+            assert shown.status == 200 and await shown.read() == b"thumb"
+            assert not first.done()
+        finally:
+            rested.set()
+        assert (await first).status == 404 and (await second).status == 404
+
+    run(root, tmp_path, scenario)
+
+
 def test_other_sites_can_neither_read_nor_open_the_app(root, tmp_path):
     """Cross-origin isolation on every answer -- the page, an operation's JSON, a static
     file -- so another site's page cannot embed a response or hold a window on the app."""

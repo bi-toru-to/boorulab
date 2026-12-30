@@ -65,15 +65,11 @@ def _transform_batch(
     ``list.len()`` is offset arithmetic and effectively free, which is why the
     vocabulary gap is measured by comparing lengths rather than by inspecting elements.
     """
-    frame = batch.lazy()
-    if mapping.rule is not None:
-        # Keep everything not positively marked by the site's row rule -- on e621,
-        # is_deleted. A blank means "not known to be deleted", and dropping it here
-        # would be irreversible: no later policy could recover a row that never
-        # reached the parquet. (A plain `== 'f'` would drop every blank.)
-        rule = site.export_spec().posts.drop_rows
-        if rule is not None:
-            frame = frame.filter(rule.keep(mapping.RULE))
+    # Everything not positively marked by the site's row rule stays -- on e621, by
+    # is_deleted. A blank means "not known to be deleted", and dropping it here would be
+    # irreversible: no later policy could recover a row that never reached the parquet.
+    # (A plain `== 'f'` would drop every blank.)
+    frame = mapping.kept(batch.lazy())
     frame = frame.select(*typed_projection(mapping, site)).with_columns(site.media_expr())
     return _encode_tags(frame, tag_enum, site)
 

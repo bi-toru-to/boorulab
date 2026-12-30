@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import polars as pl
 
+from .. import site_waits
 from ..credentials import Credentials
 from ..errors import ConfigError
 from .._aio import blocking
@@ -50,6 +51,11 @@ def own_order(site: Site) -> bool:
     (``Paging.kind == "cursor"``): it has no newest or oldest first to choose, and no
     post can be stepped to by its number."""
     return site.api_spec().posts.paging.kind == "cursor"
+
+
+def _for_someone_waiting(client_options: dict[str, Any] | None) -> dict[str, Any]:
+    """The client's options for a live search: ``client_options``, over a shorter wait."""
+    return {"max_retry_after": site_waits.WHILE_WATCHED, **(client_options or {})}
 
 
 class _TermLimits:
@@ -123,7 +129,8 @@ async def live_page_async(
 ) -> LivePage:
     """The next page of ``query`` (and the site-syntax ``search``) on ``site``: up to
     ``size`` posts (the site's page size by default) from ``cursor`` on, in at most
-    ``max_requests`` requests."""
+    ``max_requests`` requests. A site that asks for a wait of more than 30 seconds
+    (``max_retry_after`` in ``client_options``) is not waited for: that is an ApiError."""
     from .client import ApiClient
 
     if order not in ("newest", "oldest"):
@@ -137,7 +144,7 @@ async def live_page_async(
     own = own_order(site)  # the site's own cursor, in the site's own order
     if oldest:
         check_oldest_first(site)
-    async with ApiClient(site, creds, **dict(client_options or {})) as client:
+    async with ApiClient(site, creds, **_for_someone_waiting(client_options)) as client:
         if (
             creds is not None
             and site.api_spec().account is not None
@@ -244,7 +251,7 @@ async def tag_categories_async(
     endpoint = site.api_spec().tags
     if endpoint is None or not names:
         return {}
-    async with ApiClient(site, creds, **dict(client_options or {})) as client:
+    async with ApiClient(site, creds, **_for_someone_waiting(client_options)) as client:
         found = await _lookup(client, endpoint, sorted(set(names)), cancel=NEVER_CANCELLED)
     if not found:
         return {}

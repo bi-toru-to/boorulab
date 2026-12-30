@@ -2,7 +2,51 @@
 
 What changed in each release of BooruLab, and what you need to do about it, newest first.
 
-**Versions:** [0.1.1 (2026-12-29)](#011-2026-12-29) · [0.1.0 (2026-12-23)](#010-2026-12-23)
+**Versions:** [0.1.2 (not released yet)](#012-not-released-yet) · [0.1.1 (2026-12-29)](#011-2026-12-29) · [0.1.0 (2026-12-23)](#010-2026-12-23)
+
+## 0.1.2 (not released yet)
+
+- When a site answers "too many requests" or "busy" and says how long to wait, BooruLab
+  sends it nothing until then (a day at most). It waits up to 2 minutes in a save
+  (`max_retry_after` in a collection's file), 5 minutes in a fetch, and 30 seconds in the
+  app's live search and account check. If the site wants longer, it stops at once and says
+  when to try again, and the next save into the folder fetches the rest. Before, a longer
+  wait was cut short and the site asked again, up to five times, and other searches, saves
+  and thumbnails didn't know of it.
+  - When a site calls a single file of a save busy for more than those 2 minutes, only that
+    file is left out. The save stops when this happens to several files in a row.
+  - In the app, thumbnails already on your disk no longer wait for those being fetched.
+- When two saves run at the same time and share a record of what was saved (the same
+  collection, or folders of the same name), in one BooruLab or two, the record keeps the
+  posts of both. Some could go missing from it before, and on Windows one of the saves could
+  stop with an error.
+- `boorulab auth set` says so when the keychain is locked, and the key it held before stays.
+  It ended in a traceback before, and a keychain that locked part-way could keep the new
+  login beside the old key. If the older key can't be put back, the message says that too.
+  - `boorulab auth clear`, and **Remove…** in the app, say when the keychain couldn't be
+    cleared. `auth clear` said "nothing stored" while the key was still there.
+  - `boorulab auth show` and the app's **Sources** say when the keychain can't be read.
+  - With `--store file`, a key can be stored while the keychain is locked. If the keychain
+    holds an older key, that one is used first once it opens, which the command and the app
+    say.
+  - With two keychains, such as KWallet beside GNOME's on Linux, `--store file` and `auth
+    clear` also take the key out of the second one. It stayed in use before.
+- A build stops when an export lacks the column that marks deleted posts (`is_deleted` on
+  e621), such as after the site renames it, or when that column holds anything but the `t`
+  and `f` e621 writes. Your database stays as it was. Before, the deleted posts were built
+  in. **If you wrote a site profile:** one with `drop_rows` for a column its exports lack no
+  longer builds. Add the column's new name to the rule, or take the rule out
+  ([Change a built-in site](docs/sites/add-a-site.md#change-a-built-in)).
+  - In a profile of your own, name the values of the rows to keep in `kept`, beside
+    `values`, to have other values stop a build too.
+  - `boorulab site NAME --save` writes a site's profile into the sites folder, to change it
+    there.
+- `drop_rows` in a site profile also works for tags, pools and tag aliases. It was ignored
+  there. Build with `--force` to apply it to a database you have.
+- A build that stops because an export lacks a column names the columns in the file that
+  BooruLab doesn't know, which the renamed one is among.
+- An export file (`.csv.gz`) that is cut off or damaged, such as one you downloaded yourself
+  that stopped early, is named, with what to do. The build ended in a traceback before.
 
 ## 0.1.1 (2026-12-29)
 

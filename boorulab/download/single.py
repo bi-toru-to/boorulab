@@ -21,11 +21,13 @@ import hashlib
 import json
 import os
 import random
+import time
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
+from .. import site_waits
 from ..events import NEVER_CANCELLED, Cancellation
 from ..paths import ensure_dirs
 from .files import (
@@ -37,7 +39,7 @@ from .files import (
     _RetryableError,
     _TerminalError,
     _unlink,
-    parse_retry_after,
+    asked_wait,
 )
 
 __all__ = ["FetchError", "Fetched", "WantedFile", "fetch_file"]
@@ -199,6 +201,43 @@ def _digest(path: Path, kind: str) -> str:
     return digest.hexdigest()
 
 
+def _told_to_wait(reason: str, seconds: float) -> _TerminalError:
+    """The error for a host that asked for a longer wait than the caller's longest."""
+    return _TerminalError(
+        f"{reason}: the site asked for no more requests until {site_waits.clock(seconds)}. "
+        "Try again after that"
+    )
+
+
+def _pushed_back(response: Any, longest: float) -> _RetryableError | _TerminalError:
+    """The error for an answer worth another try, unless the host asked for a longer wait
+    than ``longest``. What it asked for is remembered for every request to it."""
+    after = asked_wait(response.headers)
+    reason = f"{response.status} {response.reason}"
+    if after and response.status in site_waits.HOLDING:
+        site_waits.hold(response.url, after, response.status)
+    if after and after > longest:
+        return _told_to_wait(reason, after)
+    return _RetryableError(reason, retry_after=after)
+
+
+async def _sleep(seconds: float, cancel: Cancellation) -> None:
+    """Sleep in turns of a second at most, so that a stop isn't kept waiting."""
+    end = time.monotonic() + seconds
+    while (left := end - time.monotonic()) > 0:
+        cancel.check()
+        await asyncio.sleep(min(left, 1.0))
+
+
+async def _until_free(url: Any, longest: float, cancel: Cancellation) -> None:
+    """Wait until ``url``'s host may be asked, whichever request was told to wait. One that
+    is to be left alone for longer than ``longest`` isn't waited for."""
+    while (held := site_waits.left(url)).seconds:
+        if held.seconds > longest:
+            raise _told_to_wait(f"{held.status} {HTTPStatus(held.status).phrase}", held.seconds)
+        await _sleep(held.seconds, cancel)
+
+
 async def _once(
     session: Any,
     wanted: WantedFile,
@@ -208,6 +247,7 @@ async def _once(
     cancel: Cancellation,
     progress: Callable[[int], None],
     max_redirects: int,
+    max_retry_after: float,
 ) -> int:
     """One request for the rest of the file, written to ``part``. Returns the bytes of
     the part it carried on from: 0 when the file came from its first byte."""
@@ -227,6 +267,7 @@ async def _once(
     current = URL(wanted.url)
     allowed = frozenset({(current.host or "").lower(), *wanted.hosts})
     for _ in range(max_redirects + 1):
+        await _until_free(current, max_retry_after, cancel)
         async with session.get(current, headers=sent, allow_redirects=False) as response:
             code = response.status
             if code in _REDIRECTS:
@@ -235,8 +276,7 @@ async def _once(
             if code in _GONE:
                 raise _TerminalError(f"{code} not found")
             if code in _RETRYABLE:
-                after = parse_retry_after(response.headers.get("Retry-After"))
-                raise _RetryableError(f"{code} {response.reason}", retry_after=after)
+                raise _pushed_back(response, max_retry_after)
             if code == HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE:
                 # The part is at least as long as the file there: it is of another.
                 _unlink(part)
@@ -288,6 +328,10 @@ async def fetch_file(
     file on disk so far, as they grow; it starts again from 0 when the transfer does.
     A stop (``cancel``) raises :class:`~boorulab.errors.Cancelled` and leaves the part.
 
+    A host that asks for time (``Retry-After``) is not asked again before then: up to
+    ``max_retry_after`` seconds are waited out, and for longer a FetchError says until
+    when, at once, and leaves the part.
+
     Raises :class:`FetchError` when the file cannot be had, with ``changed`` set when
     what is there is not the file described: the part is then removed.
     """
@@ -305,7 +349,15 @@ async def fetch_file(
         suggested: float | None = None
         try:
             kept = await _once(
-                session, wanted, part, etag, headers or {}, cancel, report, max_redirects
+                session,
+                wanted,
+                part,
+                etag,
+                headers or {},
+                cancel,
+                report,
+                max_redirects,
+                max_retry_after,
             )
             resumed = min(resumed, kept)
             break
@@ -327,14 +379,11 @@ async def fetch_file(
         if attempt == max_retries:
             raise FetchError(reason or "retries exhausted")
         delay = (
-            min(suggested, max_retry_after)
+            suggested
             if suggested is not None
             else min(backoff_max, backoff_base * (2**attempt)) * (0.5 + random.random())  # noqa: S311 -- jitter
         )
-        end = asyncio.get_running_loop().time() + delay
-        while (left := end - asyncio.get_running_loop().time()) > 0:
-            cancel.check()
-            await asyncio.sleep(min(left, 1.0))
+        await _sleep(delay, cancel)
 
     size = _size_of(part)
     wrong = ""

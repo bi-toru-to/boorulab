@@ -104,14 +104,20 @@ BooruLab as it is. When a choice changes, its entry is rewritten to say what is 
     can't read raises that number.
   - A file from a newer BooruLab is refused in words, never misread or overwritten.
   - Every write is whole: a temporary file, then a rename.
+  - A ledger is locked while it is changed (`boorulab/file_lock.py`), so saves that run at
+    the same time, in one BooruLab or two, keep each other's rows. When two programs save
+    any other file, the later one replaces what the earlier one saved.
 - **Why:** these files are the user's own work, and nothing can rebuild them. Files a
   person can read, back up and hand to someone else, and that an older BooruLab will not
   damage, keep that work safe. A number raised only when an older release can't read the
   file means an upgrade never locks out a version that would have read it.
+  - Only ledgers are locked, because only they are added to by work that runs for hours,
+    several at a time. A setting or a collection is changed by one person at a screen.
 - **Weighed:** one SQLite file for all state (atomic, but opaque to a person and harder to
   hand over a single collection); raising the number with every change (an older release
   would refuse files it reads correctly).
-- **Revisit:** if two app processes must edit the same state at the same time.
+- **Revisit:** if two programs must edit the same settings, collection or list at the same
+  time.
 
 ## D7. Extensions: Python, given the same registries
 
@@ -225,7 +231,8 @@ BooruLab as it is. When a choice changes, its entry is rewritten to say what is 
 
 - **Chosen:** BooruLab runs on the user's own computer for that user alone. It reads from
   sites and never writes to them: no upload, tag edit, vote or favourite. It keeps to
-  each site's rate limits and fetches only what the user's account may see. What it
+  each site's rate limits, sends a site nothing before the time it named to come back
+  (`boorulab/site_waits.py`), and fetches only what the user's account may see. What it
   leaves out is listed in [What BooruLab doesn't do](features/not-included.md).
 - **Why:**
   - One person's catalogue, settings and saved files need no accounts, no server to run
@@ -238,6 +245,10 @@ BooruLab as it is. When a choice changes, its entry is rewritten to say what is 
     queries and saved files in one place.
   - Writing back to sites: the site's own pages do that better, and a mistake there would
     be made with the user's account.
+  - Keeping the times sites named in a file, so that a second BooruLab, or one started
+    again, knows of them: a site that names a far too long time by mistake would then shut
+    the user out, and starting BooruLab again wouldn't help. They are kept in memory
+    instead, for a day at most.
 - **Revisit:** if BooruLab is ever to serve more than one person. D9's security model
   and D6's whole-file writes would have to change first.
 
@@ -300,6 +311,14 @@ BooruLab as it is. When a choice changes, its entry is rewritten to say what is 
   - One place per key, because the keychain is read before the file. A key stored in the
     file behind an older keychain entry was never used, and a key moved into the
     keychain left its plain-text copy behind.
+  - A keychain that is locked, or locks part-way, is an error, and BooruLab does not turn
+    to the file by itself: that would write a password in plain text without being asked.
+    The older key is taken out first and the new one written last, so whatever stops in
+    between leaves a whole key or none, never one beside another account's login or
+    another address.
+  - Where `keyring` finds two keychains, such as KWallet beside the Secret Service, each is
+    read, written and cleared by itself. `keyring` looks up every entry wherever it is, and
+    could give the login from one with the key from the other.
 - **Weighed:** the key in the settings file (plain text, and copied wherever the settings
   are backed up or shared); asking for it every run (no scheduled jobs). Refusing a site
   file of a built-in's name (it would also refuse a user's own mirror or fix); keys filed

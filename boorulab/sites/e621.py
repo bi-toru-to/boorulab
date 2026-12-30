@@ -200,7 +200,7 @@ E621 = Site(
                 "is_pending": column("is_pending", parse="bool"),
                 "is_flagged": column("is_flagged", parse="bool"),
             },
-            drop_rows=RowRule(sources=("is_deleted",), values=("t",)),
+            drop_rows=RowRule(sources=("is_deleted",), values=("t",), kept=("f",)),
             # Read by nothing. description above all, which is long free text, is never
             # materialised -- most of the build's memory win.
             ignore=(

@@ -57,6 +57,18 @@ class FakeCdn:
     #: Value for the Retry-After header on a 429/503. Either form is legal.
     retry_after: str | None = None
 
+    #: Statuses the next requests are answered with, in order, whatever they ask for.
+    refuse_next: list[int] = field(default_factory=list)
+
+    #: name -> the status every request for it is answered with: one broken file.
+    broken: dict[str, int] = field(default_factory=dict)
+
+    #: Answer every request with this status, as a site that is down does.
+    down: int = 0
+
+    #: Every request, in order: when it came (``time.time()``) and the name asked for.
+    arrivals: list[tuple[float, str]] = field(default_factory=list)
+
     #: Seconds a whole file takes to be sent, in pieces after its headers, as a large one
     #: or a slow link's does.
     send_for: float = 0.0
@@ -114,6 +126,7 @@ async def _handler(request):
     cdn: FakeCdn = request.app[CDN_KEY]
     name = request.match_info["name"]
     cdn.requests[name] += 1
+    cdn.arrivals.append((time.time(), name))
     cdn.paths.append(request.path)
     cdn.headers_seen.append((request.path, dict(request.headers)))
 
@@ -146,6 +159,10 @@ async def _respond(cdn: FakeCdn, name: str, request):  # noqa: C901 -- one knob 
         cdn.rejections += 1
         headers = {"Retry-After": cdn.retry_after} if cdn.retry_after else {}
         return web.Response(status=status, text=text, headers=headers)
+
+    status = cdn.down or cdn.broken.get(name) or (cdn.refuse_next and cdn.refuse_next.pop(0))
+    if status:
+        return pushback(status, "not now")
 
     if cdn.rate_limit > 0:
         cdn.rate_limit -= 1

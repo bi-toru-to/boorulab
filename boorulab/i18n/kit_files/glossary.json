@@ -66,7 +66,7 @@
   {"term": "original", "meaning": "The post's file as uploaded.", "where": "Settings, Save dialog"},
   {"term": "thumbnail", "meaning": "The small preview of a post.", "where": "results, Settings"},
   {"term": "report", "meaning": "What a save writes about itself: a summary, tables, post id files.", "where": "Save dialog"},
-  {"term": "record (of a folder)", "meaning": "What BooruLab remembers was saved into a folder, so it is never saved twice.", "where": "History"},
+  {"term": "record (of a folder)", "meaning": "What BooruLab remembers was saved into a folder, so a later save can leave it out.", "where": "History"},
   {"term": "landed", "meaning": "Said of a file that was actually saved.", "where": "History"},
   {"term": "panel", "meaning": "A box in a dock at a side of the Workbench: Query, Filters, Funnel, Inspector...", "where": "View menu"},
   {"term": "dock", "meaning": "The left, right or bottom area that holds panels.", "where": "right-click a panel"},

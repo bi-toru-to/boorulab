@@ -443,6 +443,9 @@ class Thumbs:
     A page of 60 tiles asks for 60 thumbnails at once; they are gathered for a moment
     and fetched with one call of the downloader, at its concurrency, into the
     workspace's shared thumbnail cache, where every later request finds them.
+
+    ``pool`` has two threads, and one call of the downloader runs at a time: a thumbnail
+    already here is shown at once, even while a fetch waits for a site that wants a rest.
     """
 
     WAIT = 0.06
@@ -451,6 +454,7 @@ class Thumbs:
         self.service, self.pool = service, pool
         self.pending: dict[tuple[str, str], asyncio.Future] = {}
         self.batches: dict[str, set[str]] = {}
+        self.fetching = asyncio.Lock()
 
     @staticmethod
     def find(folder: Path, md5: str) -> Path | None:
@@ -491,7 +495,8 @@ class Thumbs:
         md5s = sorted(self.batches.pop(db, set()))
         loop = asyncio.get_running_loop()
         try:
-            await loop.run_in_executor(self.pool, self.service.fetch_thumbnails, db, md5s)
+            async with self.fetching:
+                await loop.run_in_executor(self.pool, self.service.fetch_thumbnails, db, md5s)
         finally:
 
             def each() -> dict[str, Path | None]:  # the disk is read off the loop
@@ -544,10 +549,10 @@ def create_app(
     app[ORIGINS] = set(origins)
     app[LAST] = [time.monotonic()]
     # Light calls (parsing, settings) run side by side; calls that scan the posts run
-    # one at a time, so their memory never adds up; thumbnails have their own worker.
+    # one at a time, so their memory never adds up; thumbnails have their own workers.
     pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="op")
     heavy = ScanQueue()
-    thumbs = ThreadPoolExecutor(max_workers=1, thread_name_prefix="thumbs")
+    thumbs = ThreadPoolExecutor(max_workers=2, thread_name_prefix="thumbs")
     app[POOL], app[HEAVY], app[CHANNELS] = pool, heavy, {}
     app[THUMBS] = Thumbs(service, thumbs)
     app[SOCKETS] = weakref.WeakSet()
