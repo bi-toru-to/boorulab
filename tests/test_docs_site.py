@@ -130,12 +130,16 @@ def github_slug(heading: str) -> str:
 HEADING = re.compile(r"^(#{1,6}) (.+?)(?: \{#([\w-]+)\})?[ \t]*$", re.M)
 
 
-def anchors(path: Path, *, github: bool = False) -> set[str]:
+def anchors(path: Path) -> set[str]:
     text = prose(path.read_text(encoding="utf-8"))
-    found = set()
-    for _, title, given in HEADING.findall(text):
-        found.add(given or (github_slug(title) if github else slug(title)))
-    return found
+    return {given or slug(title) for _, title, given in HEADING.findall(text)}
+
+
+def github_anchors(path: Path) -> set[str]:
+    """The anchors in a file that GitHub shows. It doesn't know the docs site's ``{#id}``,
+    and takes it for words of the heading."""
+    text = re.sub(r"^[ \t]*```.*?^[ \t]*```", "", path.read_text("utf-8"), flags=re.M | re.S)
+    return {github_slug(title) for title in re.findall(r"^#{1,6} (.+?)[ \t]*$", text, re.M)}
 
 
 # -- catalogue entries -----------------------------------------------------------------------
@@ -252,7 +256,7 @@ def check_link(page: Path, target: str) -> str | None:
         local = ROOT / unquote(path)
         if not local.is_file():
             return f"{target}: no {path} in this repository"
-        if anchor and local.suffix == ".md" and anchor not in anchors(local, github=True):
+        if anchor and local.suffix == ".md" and anchor not in github_anchors(local):
             return f"{target}: no #{anchor} in {path}"
         return None
     if target.startswith(EXTENSIONS_TREE):
@@ -283,6 +287,28 @@ def test_links_resolve(path):
             problems.append(f"includes {name}, which doesn't exist")
         elif section and f"--8<-- [start:{section}]" not in source.read_text(encoding="utf-8"):
             problems.append(f"includes {name}:{section}, which has no such section")
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    "name", ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "comfyui/README.md"]
+)
+def test_links_on_the_pages_read_on_github_lead_somewhere(name):
+    """A link into this repository leads to a file that is there, and to a part by the name
+    GitHub gives it. For a heading with a ``{#id}``, link to the docs site: on GitHub the
+    page opens, but not at that part."""
+    page = ROOT / name
+    problems = []
+    for target in LINK.findall(prose(page.read_text(encoding="utf-8"))):
+        path, _, anchor = target.removeprefix(REPO_BLOB).partition("#")
+        if urlsplit(path).scheme:
+            continue  # elsewhere on the web: not fetched
+        base = ROOT if target.startswith(REPO_BLOB) else page.parent
+        dest = (base / unquote(path)).resolve() if path else page
+        if not dest.exists():
+            problems.append(f"{target}: no such file")
+        elif anchor and dest.suffix == ".md" and anchor not in github_anchors(dest):
+            problems.append(f"{target}: GitHub knows no #{anchor} there")
     assert problems == []
 
 

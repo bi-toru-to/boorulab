@@ -36,7 +36,7 @@ What changed in each release of BooruLab, and what you need to do about it, newe
   and `f` e621 writes. Your database stays as it was. Before, the deleted posts were built
   in. **If you wrote a site profile:** one with `drop_rows` for a column its exports lack no
   longer builds. Add the column's new name to the rule, or take the rule out
-  ([Change a built-in site](docs/sites/add-a-site.md#change-a-built-in)).
+  ([Change a built-in site](https://bi-toru-to.github.io/boorulab/sites/add-a-site/#change-a-built-in)).
   - In a profile of your own, name the values of the rows to keep in `kept`, beside
     `values`, to have other values stop a build too.
   - `boorulab site NAME --save` writes a site's profile into the sites folder, to change it
