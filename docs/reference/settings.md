@@ -1,6 +1,6 @@
 ---
 type: reference
-version: 0.1.1
+version: 0.1.2
 owner: bi-toru-to
 ---
 
@@ -78,7 +78,7 @@ Under `download`: the Save dialog's file names and Downloading options.
 | `skip_existing` | Skip files already there | `True` | Leave a file already on disk alone. With verify_size on, 'already there' means the length matches the database, not merely that the name exists. A file of another length isn't replaced either, but is reported, unless an earlier run saved it there. When this is off, every file in the way is replaced. |
 | `check_existing_md5` | Check files already there by md5 | `False` | Before leaving a file already on disk alone, check it against the md5 the site publishes for the post. A different file is never overwritten: the post is reported as failed, naming the file in its way. This is slower, since every file already there is read. A save from several sites turns it on, because two sites' files can meet under one name. |
 | `try_alt_sources` | Try the post's source links | `True` | For posts the CDN no longer has, try the URLs in the source column. |
-| `user_agent` | User agent | `boorulab/0.1.1` | Sent with every request. Some hosts require a descriptive one naming a contact, and refuse anonymous or unusual clients. |
+| `user_agent` | User agent | `boorulab/0.1.2` | Sent with every request. Some hosts require a descriptive one naming a contact, and refuse anonymous or unusual clients. |
 
 ## Tag files
 

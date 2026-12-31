@@ -2,9 +2,9 @@
 
 What changed in each release of BooruLab, and what you need to do about it, newest first.
 
-**Versions:** [0.1.2 (not released yet)](#012-not-released-yet) · [0.1.1 (2026-12-29)](#011-2026-12-29) · [0.1.0 (2026-12-23)](#010-2026-12-23)
+**Versions:** [0.1.2 (2026-12-31)](#012-2026-12-31) · [0.1.1 (2026-12-29)](#011-2026-12-29) · [0.1.0 (2026-12-23)](#010-2026-12-23)
 
-## 0.1.2 (not released yet)
+## 0.1.2 (2026-12-31)
 
 - When a site answers "too many requests" or "busy" and says how long to wait, BooruLab
   sends it nothing until then (a day at most). It waits up to 2 minutes in a save
@@ -203,4 +203,4 @@ Report a problem or ask for a feature in the project's
 [issue tracker](https://github.com/bi-toru-to/boorulab/issues). Report a security problem
 privately, as [SECURITY.md](SECURITY.md) says.
 
-Checked against BooruLab 0.1.1 by bi-toru-to.
+Checked against BooruLab 0.1.2 by bi-toru-to.

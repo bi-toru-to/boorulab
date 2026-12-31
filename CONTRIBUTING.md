@@ -255,4 +255,4 @@ Ask in the [issue tracker](https://github.com/bi-toru-to/boorulab/issues) before
 large change, so it can be weighed first. Report security problems privately, as
 [SECURITY.md](SECURITY.md) says.
 
-Checked against BooruLab 0.1.1 by bi-toru-to.
+Checked against BooruLab 0.1.2 by bi-toru-to.

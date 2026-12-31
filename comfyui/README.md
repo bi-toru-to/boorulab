@@ -60,4 +60,4 @@ Report a problem with the nodes, or ask a question, in BooruLab's
 expected, and what happened instead. A problem with ComfyUI itself belongs to
 [ComfyUI's own tracker](https://github.com/comfyanonymous/ComfyUI/issues).
 
-Checked against BooruLab 0.1.1 by bi-toru-to.
+Checked against BooruLab 0.1.2 by bi-toru-to.

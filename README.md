@@ -778,5 +778,5 @@ In the app, it is Help > Report a problem. Report security problems privately, a
 
 ## License
 
-Apache-2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE). This README covers BooruLab 0.1.1;
+Apache-2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE). This README covers BooruLab 0.1.2;
 bi-toru-to maintains it, and has checked it against that version.
