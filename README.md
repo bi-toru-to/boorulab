@@ -7,7 +7,7 @@ seconds, see exactly what you'll get before you download, and save it the way yo
 
 **[Download for Windows](https://github.com/bi-toru-to/boorulab/releases/latest/download/boorulab-windows-portable.zip)** · [Install on macOS or Linux](#install) · [Quick start](#quick-start) · [Every feature](https://bi-toru-to.github.io/boorulab/features/)
 
-Windows, macOS and Linux · English, 日本語, 简体中文 and Русский · Apache-2.0
+Windows, macOS and Linux · English, [日本語](README.ja.md), [简体中文](README.zh-Hans.md) and [Русский](README.ru.md) · Apache-2.0
 
 <p><img src="docs/images/showcase.webp" width="100%" alt="A 30-second animation of BooruLab, drawn as a wireframe: a search is typed as on the site and the count drops from 6,109,433 posts to 671; the Funnel shows what each filter removed; the Save dialog puts each post in a folder per artist with a tag file beside it; and a collection is run again to fetch only what is new"></p>
 
@@ -649,7 +649,11 @@ The app speaks English, Japanese (日本語), Simplified Chinese (简体中文) 
 (Русский). It uses your system's language, or the one you choose in Settings > General >
 Language. The translations were made by a language model, and Settings says so.
 Corrections are welcome: [Translating BooruLab](docs/translating.md) says how to correct
-one, or add a language. These docs are in English only.
+one, or add a language.
+
+This README is also in [日本語](README.ja.md), [简体中文](README.zh-Hans.md) and
+[Русский](README.ru.md), translated by a language model too. The command line and the other
+docs are in English only.
 
 ## Your data
 

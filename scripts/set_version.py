@@ -1,7 +1,7 @@
 """Set BooruLab's version everywhere a release names it, in one step:
 
 - boorulab/_version.py and comfyui/pyproject.toml (the tag must match both);
-- the README's "This README covers BooruLab X;" line;
+- the README's "This README covers BooruLab X;" line, and the same line of its translations;
 - every docs page's front matter: ``version`` -- so read the pages whose features changed
   before you tag;
 - the generated reference pages (scripts/docs_reference.py), which carry it too;
@@ -75,6 +75,8 @@ def main() -> int:
         r"This README covers BooruLab [0-9.]+;",
         f"This README covers BooruLab {new};",
     )
+    for page in sorted(ROOT.glob("README.*.md")):
+        swap(page, r"^(Apache-2\.0.* BooruLab )\d+\.\d+\.\d+", rf"\g<1>{new}")
     for page in beside():
         swap(page, CHECKED_LINE, rf"Checked against BooruLab {new} by \1.")
     pages = 0

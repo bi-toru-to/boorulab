@@ -17,5 +17,7 @@ an app in your browser, a command line and a Python library.
   build a database of it, and how to add another.
 - **Stuck?** See [Help](help.md).
 
-These docs are in English only. The app itself also speaks Japanese, Simplified Chinese
-and Russian: see [Languages](features/languages.md).
+These docs are in English only. The README is also in [日本語](https://github.com/bi-toru-to/boorulab/blob/main/README.ja.md),
+[简体中文](https://github.com/bi-toru-to/boorulab/blob/main/README.zh-Hans.md) and
+[Русский](https://github.com/bi-toru-to/boorulab/blob/main/README.ru.md), and the app itself also
+speaks Japanese, Simplified Chinese and Russian: see [Languages](features/languages.md).
